@@ -6,11 +6,11 @@
 | --- | --- |
 | Sprint | `sprint-01` |
 | Data rozpoczęcia analizy | 2026-10-24, strefa `Europe/Warsaw` |
-| Etap | `RECENZJA` |
-| Aktywna rola | Recenzent — publikacja zablokowana uwierzytelnianiem GitHub |
-| Następne działanie | Lider kończy logowanie GitHub; następnie ponowienie push i potwierdzenie zdalnej referencji. |
+| Etap | `ZAKONCZONY` |
+| Aktywna rola | Brak — recenzja i publikacja zakończone |
+| Następne działanie | Brak zadań w sprincie-01; rozpoczęcie kolejnego sprintu wymaga polecenia lidera i jego wymagań. |
 | Wersja user stories | `US1` — zaakceptowana 2026-10-24 |
-| Wersja kodu | `K2` — zaakceptowana i zweryfikowana; commit kodu `4995dc234ce0567360445e9c524691f5d34a8c48`, publikacja zablokowana |
+| Wersja kodu | `K2` — zaakceptowana, wynik recenzji ZGODNE; commit kodu `4995dc234ce0567360445e9c524691f5d34a8c48`, opublikowana na origin/main |
 | Źródło wymagań | `wymagania funkcjonalne/sprint-01/ZPI_N_Lab1.pdf`, 21 stron |
 | SHA-256 źródła | `aa930d99d17cd202d1935c2cbba9b491f04788dba6e75d7114a47575942ef761` |
 | Stan wejściowy kodu | Brak aplikacji; repozytorium zawiera instrukcje agentów i PDF. Commit wejściowy: `71488d1`. |
@@ -293,11 +293,11 @@ Uzgodnienie: zapis adresu wymaga istniejącego właściciela wskazanego zgodnie 
 
 ## Otwarte pytania i blokady
 
-Publikacja K2 do `origin/main` jest zablokowana uwierzytelnianiem GitHub. `git push origin main` zwrócił „Invalid username or token” i „Authentication failed”. Lider został poproszony o zalogowanie przez `git credential-manager github login --browser` kontem z prawem zapisu do `Buczu0/zpi`, bez przekazywania sekretów w rozmowie. Po potwierdzeniu logowania recenzent ponowi push i sprawdzi zdalną referencję. Kod oraz testy są gotowe; nie ma otwartych usterek aplikacji.
+Brak. R01–R02 zamknięte w recenzji K2; blokada uwierzytelniania GitHub rozwiązana przez logowanie lidera, publikacja potwierdzona.
 
 ## Implementacja — K1
 
-Programista fullstack zrealizował S01-US-001–S01-US-012 oraz przygotował lokalną dostawę S01-US-013-KA-01 na `main`. Poniższe sprawdzenia są testami programisty, nie recenzją. Lider zaakceptował K1. S01-US-013-KA-02–KA-04 pozostają do wykonania po pomyślnej weryfikacji kryteriów aplikacji przez recenzenta. Nie wykonano commita ani push tej dostawy.
+Programista fullstack zrealizował S01-US-001–S01-US-012 oraz przygotował lokalną dostawę S01-US-013-KA-01 na `main`. Poniższe sprawdzenia są testami programisty, nie recenzją. Lider zaakceptował K1; recenzja wykazała R01–R02. Oddanie do GitHub wykonano dopiero dla poprawionej, zaakceptowanej i zweryfikowanej K2, zgodnie z końcowym raportem poniżej.
 
 ### Zakres i powiązania z kodem
 
@@ -350,7 +350,7 @@ Dowód sprawdzenia interfejsu: [strona-startowa.png](strona-startowa.png), SHA-2
 
 Zakres kończy się na szkielecie webowym i autonomicznych usługach; nie dodano katalogu, koszyka, logowania ani biznesowych endpointów HTTP zgodnie z D02. Interfejs sprawdzono w przeglądarce desktopowej. Testy InMemory nie zastępują testów SQL, które zostały faktycznie wykonane. Kontrole zależności opisują stan zgłoszeń na dzień sprawdzenia.
 
-Recenzja K1 zakończyła się wynikiem WYMAGA_POPRAWEK (R01–R02). Publikacja do `origin/main` pozostaje do wykonania po akceptacji poprawionej wersji kodu i pomyślnej recenzji.
+Recenzja K1 zakończyła się wynikiem WYMAGA_POPRAWEK (R01–R02). Obie usterki poprawiono w K2; jej akceptację, pomyślną recenzję oraz publikację dokumentują dalsze sekcje.
 
 ### Identyfikacja dostawy K1
 
@@ -556,12 +556,12 @@ Wynik diagnostyczny: `editAccepted=True; invoiceId=1; total=25,00; quantities=1,
 
 ### Przekazanie po recenzji
 
-Programista otrzymuje R01–R02 do poprawienia w zakresie istniejących US1/P04/P07/P08 oraz do objęcia trwałymi testami regresji SQL. Po poprawkach powstaje K2 z nowym manifestem i wynikami testów programisty. **Recenzja K2 może zacząć się dopiero po jej jawnej akceptacji przez lidera.** Do tego czasu nie publikujemy sprintu. Ważność klucza licencji AutoMappera nie była przedmiotem weryfikacji; konfiguracja środowiskowa pozostaje zgodna z D06.
+Programiście przekazano R01–R02 do poprawienia w zakresie istniejących US1/P04/P07/P08 oraz objęcia trwałymi testami regresji SQL. Powstała K2 z nowym manifestem i wynikami testów programisty. Ponowna recenzja odbyła się dopiero po jawnej akceptacji K2 przez lidera. Ważność klucza licencji AutoMappera nie była przedmiotem weryfikacji; konfiguracja środowiskowa pozostaje zgodna z D06.
 
 
 ## Implementacja poprawek — K2
 
-**Status: zaakceptowana przez lidera 2026-10-24, przekazana do ponownej recenzji.** Po zakończeniu recenzji K1 rolę przejął programista fullstack. Nie zmieniono zakresu US1 ani kryteriów. Poniższe zmiany obejmuje jawna akceptacja K2.
+**Status: zaakceptowana przez lidera i zweryfikowana w ponownej recenzji 2026-10-24.** Po zakończeniu recenzji K1 rolę przejął programista fullstack. Nie zmieniono zakresu US1 ani kryteriów. Poniższe zmiany obejmuje jawna akceptacja K2.
 
 ### Zmiany i sprawdzenie usterek
 
@@ -587,7 +587,7 @@ Data: **2026-10-24, Europe/Warsaw**, środowisko bez zmian względem K1.
 | To samo polecenie, przebieg 2 | 15:58:46–15:58:55: **83/83**, 0 błędów, 0 pominięć; 6 testów rzeczywistego SQL Server. |
 | `dotnet run --project WebStore.Web --no-build --no-restore` i przeglądarka | K2 uruchomiona na porcie 5080; polska strona React widoczna, poprawny wygląd i brak ostrzeżeń/błędów konsoli. Pliki klienta mają te same sumy co w K1. |
 
-Wyniki nie są ponowną recenzją ani zatwierdzeniem kodu za lidera. Konfiguracja licencji AutoMappera pozostaje bez zmian; nie dostarczono ani nie weryfikowano klucza. Nie wykonano commita ani push. Własny program diagnostyczny, wyniki tymczasowe i uruchomiony na potrzeby sprawdzeń serwer zostały usunięte/zatrzymane po zapisaniu wyników.
+Powyższe wyniki są sprawdzeniami programisty; niezależna recenzja została opisana w następnej sekcji. Konfiguracja licencji AutoMappera pozostaje bez zmian; nie dostarczono ani nie weryfikowano klucza. Commit i push wykonano później, po akceptacji i recenzji. Własny program diagnostyczny, wyniki tymczasowe i uruchomiony na potrzeby sprawdzeń serwer zostały usunięte/zatrzymane po zapisaniu wyników.
 
 ### Identyfikacja dostawy K2
 
@@ -620,7 +620,7 @@ Własna kompilacja `dotnet build WebStore.sln --no-restore` z klientem React zak
 
 ### Kryteria K2
 
-**54 SPEŁNIONE; 2 NIEZWERYFIKOWANE. Wynik ponownej recenzji: WERYFIKACJA_ZABLOKOWANA.** Kryteria aplikacji są spełnione, obie usterki zamknięte. Uwierzytelnianie blokuje publikację i potwierdzenie zdalnej dostawy; sprint pozostaje w etapie RECENZJA.
+**56/56 SPEŁNIONE. Wynik ponownej recenzji: ZGODNE.** Obie usterki zamknięte, publikacja potwierdzona. Brak niewykonanych kryteriów i otwartych blokad; sprint-01 zakończony 2026-10-24.
 
 | Kryterium | Wynik dla K2 | Dowód i rzeczywisty wynik |
 | --- | --- | --- |
@@ -677,9 +677,9 @@ Własna kompilacja `dotnet build WebStore.sln --no-restore` z klientem React zak
 | S01-US-012-KA-05 | SPEŁNIONE | Własne pełne przebiegi obejmują 6 testów SQL; osobny filtr FullyQualifiedName~Reused_context: 2/2. |
 | S01-US-012-KA-06 | SPEŁNIONE | Niniejszy raport wiąże wyniki ponownej recenzji oraz sprawdzenie interfejsu z zaakceptowaną K2. |
 | S01-US-013-KA-01 | SPEŁNIONE | Manifest K2 80/80 zgodny; komplet plików na main, bez sekretów, zależności i wyników kompilacji w dostawie. |
-| S01-US-013-KA-02 | NIEZWERYFIKOWANE | Commit kodu 4995dc234ce0567360445e9c524691f5d34a8c48 utworzony; GitHub odrzucił push z powodu uwierzytelniania. |
-| S01-US-013-KA-03 | NIEZWERYFIKOWANE | Po próbie push zdalna main nadal wskazuje 71488d19b9570031dfc08c1b54eb79ba4b4bfb88; dostawy K2 na niej brak. |
-| S01-US-013-KA-04 | SPEŁNIONE | Brak nowych zmian do integracji; niepowodzenie publikacji zgłoszono jako blokadę. Nie użyto force push ani nie zmieniano kodu przy oddaniu. |
+| S01-US-013-KA-02 | SPEŁNIONE | Commit kodu 4995dc234ce0567360445e9c524691f5d34a8c48 opublikowany na origin/main po akceptacji K2 i pozytywnej weryfikacji aplikacji; bez force push. |
+| S01-US-013-KA-03 | SPEŁNIONE | Po udanym push git ls-remote potwierdził main=4bafb0d0edb029aa8f94e142a5dd4815602293ef, obejmującą commit kodu K2 i raport. |
+| S01-US-013-KA-04 | SPEŁNIONE | Brak nowych zmian do integracji; błąd logowania zgłoszono i rozwiązano z liderem. Ponowiony push zakończył się sukcesem bez zmiany kodu ani force push. |
 
 ### Oddanie do GitHub
 
@@ -687,6 +687,8 @@ Repozytorium docelowe: `https://github.com/Buczu0/zpi.git`, gałąź `main`. Odc
 
 Utworzono commit kodu **`4995dc234ce0567360445e9c524691f5d34a8c48`** („Dostarcz sprint-01 K2: fundament WebStore i testy”). Przed commitem potwierdzono bajtową zgodność wszystkich 80 plików K2 w indeksie Git oraz dokładnie 82 ścieżki dostawy z raportem i zrzutem. Jednorazowe `core.autocrlf=false` przy dodawaniu zachowało zaakceptowane końce linii; nie zmieniono konfiguracji repozytorium. Kontrola `git -c core.whitespace=cr-at-eol diff --cached --check` zakończyła się sukcesem.
 
-Próba `git push origin main` zakończyła się błędem uwierzytelniania: „Invalid username or token”, „Password authentication is not supported for Git operations”, „Authentication failed”. Nie użyto force push. Następujący po niej `git ls-remote origin refs/heads/main` potwierdził niezmienioną zdalną referencję `71488d19b9570031dfc08c1b54eb79ba4b4bfb88`. GitHub CLI nie jest zainstalowane, a odczyt listy kont Git Credential Manager poza piaskownicą nie zwrócił aktywnego konta. Lider otrzymał instrukcję dokończenia logowania; tokenów ani haseł nie odczytywano i nie żądano w rozmowie.
+Pierwsza próba `git push origin main` zakończyła się błędem uwierzytelniania „Invalid username or token” / „Authentication failed”. Zgłoszono blokadę bez publikowania wyniku ZGODNE. Lider dokończył logowanie i potwierdził: **„Zalogowano — ponów publikację”**. Nie żądano tokenu ani hasła w rozmowie.
 
-Pozostało ponowić publikację po logowaniu i potwierdzić obecność dostawy w GitHub. Ostatnie aktualizacje raportu są metadanymi procesu i nie zmieniają K2 ani jej akceptacji.
+Ponowiony push zakończył się sukcesem: `71488d1..4bafb0d main -> main`. Kontrolne polecenie push bez interaktywnych monitów zwróciło `Everything up-to-date`. `git ls-remote origin refs/heads/main` potwierdził **`4bafb0d0edb029aa8f94e142a5dd4815602293ef`**, zgodny z lokalnym HEAD i zawierający commit kodu K2 `4995dc234ce0567360445e9c524691f5d34a8c48`. Nie było konfliktów ani zmiany zaakceptowanych plików aplikacji.
+
+Końcowy commit dokumentacyjny utrwala zamknięcie sprintu i wynik ZGODNE; jego hash jest podany w rozmowie, aby nie tworzyć samoodwołania we własnym commicie. Aktualizacje raportu są metadanymi procesu i nie zmieniają K2 ani jej akceptacji.
