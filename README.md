@@ -1,20 +1,21 @@
 # WebStore — projekt ZPI
 
-Sprint 01 dostarcza szkielet ASP.NET Core + React, model danych, migrację SQL Server oraz autonomiczne usługi produktów, zamówień, faktur, sklepów i adresów. Strona startowa jest po polsku. Katalog, koszyk, logowanie i biznesowe endpointy HTTP są poza zakresem tej iteracji.
+WebStore łączy ASP.NET Core, React i SQL Server. Lab1 dostarczył model danych oraz usługi produktów, zamówień, faktur, sklepów i adresów. Lab2 udostępnia je przez API z logowaniem JWT, rolą `Admin` i Swaggerem. Strona startowa jest po polsku; nowe ekrany biznesowe React są poza zakresem sprintu-02.
 
-Zatwierdzone wymagania, reguły P01–P09, wyniki sprawdzeń i wersja dostawy znajdują się w [dokumencie sprintu](sprinty/sprint-01/sprint.md). Zasady pracy ról opisuje [chatgpt.md](chatgpt.md).
+Zakres, decyzje lidera, wyniki sprawdzeń i wersje dostaw znajdują się w [raporcie sprintu-01](sprinty/sprint-01/sprint.md) oraz [raporcie sprintu-02](sprinty/sprint-02/sprint.md). Zasady pracy ról opisuje [chatgpt.md](chatgpt.md).
 
 ## Wymagane środowisko
 
 | Narzędzie | Wersja użyta do sprawdzeń |
 | --- | --- |
-| Windows, PowerShell | SQL Server LocalDB działa lokalnie na Windows |
-| .NET SDK | 10.0.113; `global.json` dopuszcza nowszą poprawkę tego samego pasma SDK |
+| Windows, PowerShell 7 | SQL Server LocalDB działa lokalnie na Windows; przykłady poniżej używają PowerShell 7 |
+| .NET SDK | 10.0.115; `global.json` dopuszcza nowszą poprawkę pasma 10.0.1xx |
 | ASP.NET Core / EF Core / Identity | 10.0.13, wszystkie projekty C# mają `net10.0` |
 | Node.js / npm | 22.21.0 / 10.9.4; klient wymaga Node `^20.19.0` lub `>=22.12.0` |
 | SQL Server Express LocalDB | 2022, silnik 16.0.1000.6, instancja `MSSQLLocalDB` |
 | React / Vite | 19.3.1 / 8.3.5 |
-| AutoMapper | 16.1.1 |
+| AutoMapper | 16.3.0 |
+| JWT / Swagger | System.IdentityModel.Tokens.Jwt 8.23.0 / Swashbuckle 10.3.1 |
 
 Zainstaluj .NET SDK, Node.js oraz [SQL Server Express LocalDB](https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/sql-server-express-localdb?view=sql-server-ver17). LocalDB uruchamia instancję przy pierwszym połączeniu. Można też użyć osobnej instancji SQL Server poprzez konfigurację połączenia. Nie są wymagane płatne usługi chmurowe ani kontenery.
 
@@ -28,14 +29,21 @@ dotnet restore WebStore.sln --locked-mode
 npm --prefix WebStore.Web/ClientApp ci
 dotnet build WebStore.sln --no-restore
 dotnet ef database update --project WebStore.DAL --no-build
+dotnet dev-certs https --trust
+```
+
+Kompilacja solucji buduje również React do `WebStore.Web/wwwroot`; przy braku `node_modules` odtwarza pakiety przez `npm ci`. Po zmianie zależności klienta uruchom ponownie `npm ci`. Pliki `packages.lock.json` i `package-lock.json` utrwalają wersje zależności. Polecenie certyfikatu może wymagać potwierdzenia systemowego.
+
+Migracja `20261024131757_InitialCreate` jest już w repozytorium. `database update` tworzy bazę i schemat, a kolejne wywołanie zachowuje istniejące dane. Sprint-02 nie zmienia schematu. Aplikacja nie migruje bazy automatycznie podczas startu i domyślnie nie dodaje kont ani danych biznesowych. Opcjonalne przygotowanie konta opisano poniżej; dane domenowe do testów pozostają odizolowane.
+
+Przed startem ustaw klucz podpisu JWT w tym samym oknie PowerShell. Poniższe polecenie tworzy losowy klucz lokalnej sesji i nie wypisuje jego wartości:
+
+```powershell
+$env:JwtOptions__SecretKey = [Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
 dotnet run --project WebStore.Web --no-build --no-restore
 ```
 
-Otwórz **http://localhost:5080**. Zatrzymaj serwer przez `Ctrl+C`. Kompilacja solucji buduje również React do `WebStore.Web/wwwroot`; przy braku `node_modules` odtwarza pakiety przez `npm ci`. Po zmianie zależności klienta uruchom ponownie `npm ci`. Pliki `packages.lock.json` i `package-lock.json` utrwalają wersje zależności.
-
-Migracja `20261024131757_InitialCreate` jest już w repozytorium. `database update` tworzy bazę i schemat, a kolejne wywołanie zachowuje istniejące dane. Aplikacja nie migruje bazy automatycznie podczas startu i nie dodaje przykładowych kont ani produktów. Dane przykładowe istnieją wyłącznie w testach.
-
-Podczas pracy nad samym klientem można uruchomić `npm --prefix WebStore.Web/ClientApp run dev` i otworzyć adres wypisany przez Vite. Ten podgląd nie zastępuje sprawdzenia wersji serwowanej przez ASP.NET Core na porcie 5080.
+Otwórz **https://localhost:7080** lub **https://localhost:7080/swagger/index.html**. HTTP na porcie 5080 przekierowuje do HTTPS. Zatrzymaj serwer przez `Ctrl+C`. Profil uruchomienia ustawia Development; poza tym środowiskiem Swagger jest wyłączony. Nie wyłączaj walidacji certyfikatów. Zmiana klucza unieważnia wcześniejsze tokeny; przy trwałym uruchomieniu przechowuj klucz poza repozytorium i dostarczaj go przez środowisko.
 
 ## Konfiguracja bazy i licencji
 
@@ -55,11 +63,93 @@ Używaj własnej bazy aplikacji. Połączenie zawierające hasło przechowuj w �
 
 AutoMapper odczytuje klucz z **`AUTOMAPPER_LICENSE_KEY`** przy utworzeniu mappera w DI. Ustaw tę zmienną w środowisku procesu serwera i testów, używając posiadanego klucza odpowiadającego wybranej licencji. Nie wpisuj klucza do `appsettings.json`, plików śledzonych przez Git ani rozmowy. Po zmianie zmiennej uruchom proces ponownie. Kod nie wypisuje jej wartości.
 
-Klucz nie jest dostarczany z projektem. Według [dokumentacji AutoMappera](https://docs.automapper.io/en/latest/License-configuration.html) brak poprawnego klucza powoduje komunikat licencyjny w logach, bez blokowania mapowania. Taki wynik testów nie potwierdza ważności licencji. Wersja 16.1.1 zastępuje podatną wersję 12 z przykładu PDF zgodnie z decyzją lidera D06.
+Klucz nie jest dostarczany z projektem. Według [dokumentacji AutoMappera](https://docs.automapper.io/en/latest/License-configuration.html) brak poprawnego klucza powoduje komunikat licencyjny w logach, bez blokowania mapowania. Taki wynik testów nie potwierdza ważności licencji. W sprincie-02 AutoMapper zaktualizowano z 16.1.1 do 16.3.0, która usuwa podatności opisane w [GHSA-6vhm-j9h7-f9gh](https://github.com/advisories/GHSA-6vhm-j9h7-f9gh) i [GHSA-gpwp-5797-mjff](https://github.com/advisories/GHSA-gpwp-5797-mjff), zgodnie z wcześniejszą decyzją lidera o używaniu poprawionej wersji.
+
+## JWT i opcjonalne konto lokalne
+
+| Ustawienie środowiskowe | Znaczenie |
+| --- | --- |
+| `JwtOptions__SecretKey` | Wymagany losowy klucz, co najmniej 32 bajty UTF-8; brak lub błędna wartość blokuje start. |
+| `JwtOptions__Issuer` | Domyślnie `WebStore`. |
+| `JwtOptions__Audience` | Domyślnie `WebStore.Api`. |
+| `JwtOptions__TokenExpirationMinutes` | Domyślnie 20, wymagana liczba dodatnia. |
+| `Bootstrap__Enabled` | Domyślnie `false`; przygotowanie konta wyłącznie w Development. |
+| `Bootstrap__Email`, `Bootstrap__Password` | Dane tworzonego konta, bez wartości domyślnych. |
+| `Bootstrap__FirstName`, `Bootstrap__LastName` | Wymagane imię i nazwisko nowego konta. |
+
+Na własnej bazie deweloperskiej można przygotować konto `Admin`. W tym samym oknie, w którym ustawiono klucz JWT, przed uruchomieniem serwera:
+
+```powershell
+$env:Bootstrap__Enabled = 'true'
+$env:Bootstrap__Email = Read-Host 'E-mail konta lokalnego'
+$env:Bootstrap__Password = Read-Host 'Hasło konta lokalnego' -MaskInput
+$env:Bootstrap__FirstName = Read-Host 'Imię'
+$env:Bootstrap__LastName = Read-Host 'Nazwisko'
+dotnet run --project WebStore.Web --no-build --no-restore
+```
+
+E-mail ma 6–50 znaków, hasło 6–100 i spełnia domyślną politykę Identity: co najmniej jedna duża i mała litera, cyfra oraz znak niealfanumeryczny. Nowe konto otrzymuje bazowy typ `User`, rolę Identity `Admin` i wewnętrzny znacznik przygotowania. Powtórzenie rozpoznaje własne konto, nie duplikuje go i nie resetuje hasła. Kolizja z innym kontem blokuje start bez podniesienia jego uprawnień. Włączone przygotowanie w Production jest odrzucane.
+
+Po pierwszym uruchomieniu i zatrzymaniu serwera wyłącz przygotowanie; konto pozostaje w bazie:
+
+```powershell
+$env:Bootstrap__Enabled = 'false'
+Remove-Item Env:Bootstrap__Password
+dotnet run --project WebStore.Web --no-build --no-restore
+```
+
+Typy Customer, Supplier i StationaryStoreEmployee nie nadają roli Admin. Zarządzanie tymi kontami, kategoriami, stanami magazynowymi i publiczna rejestracja są poza zakresem sprintu-02. Nowa baza nie zawiera przykładowych produktów; scenariusze testowe tworzą własne powiązane dane.
+
+## Wywołania API i Swagger
+
+W Swaggerze rozwiń `AccountApi` → `POST /api/AccountApi/Login` → `Try it out`. Podaj e-mail w polu Login oraz hasło i wybierz Execute. Z odpowiedzi 200 skopiuj `access_token` do okna **Authorize** (sam token, bez prefiksu Bearer). Następnie wykonaj np. GET `/api/ProductApi`. Po wylogowaniu w Authorize ta sama operacja zwróci 401.
+
+Login przyjmuje formularz `multipart/form-data`. E-mail jest wyszukiwany bez rozróżniania wielkości liter i zewnętrznych spacji, niezależnie od UserName; hasło pozostaje bez zmian. `expires_in` to data UTC w ISO 8601 zakończona `Z`, a nie liczba sekund. Token HS256 jest ważny 20 minut przy ustawieniach domyślnych; API sprawdza podpis, wystawcę, odbiorcę i czas bez dodatkowej tolerancji. Nie powstaje sesja cookie; nie ma odświeżania tokenów.
+
+| Trasa | Metody i wynik |
+| --- | --- |
+| `/api/AccountApi/Login` | POST formularza → 200 z tokenem; dostęp bez uwierzytelnienia. |
+| `/api/ProductApi`, `/api/OrderApi`, `/api/InvoiceApi`, `/api/StoreApi`, `/api/AddressApi` | GET lista; POST tworzy; PUT aktualizuje. |
+| Powyższe trasy z `/{id}` | GET pojedynczego rekordu. |
+| `/api/ProductApi/{id}` | DELETE → 204 tylko bez ProductStock i OrderProduct; powiązania, również zerowy stan, dają 409. |
+| `/api/StoreApi/{storeId}/employees/{employeeId}` | PUT przypisuje/przenosi pracownika → 204. |
+| `/api/AddressApi/customer/{customerId}/defaults` | PUT z `billingAddressId` i `shippingAddressId` → 200; null czyści wskazanie. |
+
+Wszystkie operacje biznesowe wymagają roli **Admin**. Przy POST pole `id` można pominąć albo przesłać wartość null lub 0. Utworzenie zwraca 201, VM i Location. Aktualizacja PUT wymaga dodatniego `id` w treści żądania i zwraca 200 z aktualnym VM. Swagger pokazuje osobne reguły dla obu metod. Odczyt daje 200, nieistniejący rekord lub referencja 404, błędne dane 400, a konflikt reguły domenowej 409. Brak lub zły token daje 401, brak roli 403. Nieoczekiwana awaria daje ogólny komunikat 500. Błędy z treścią mają format ProblemDetails / ValidationProblemDetails po polsku. Puste odpowiedzi 401/403 nie wymagają JSON. DELETE pozostałych czterech zasobów daje 405. Dokument OpenAPI jest dostępny pod `/swagger/v1/swagger.json`.
+
+POST i PUT produktu wymagają podania m.in. `price`, `weight`, `categoryId` i `supplierId`. Brak pola daje 400 bez zapisania zmian. Cena i waga mogą mieć wartość 0, jeśli podano ją jawnie.
+
+Alternatywny scenariusz w PowerShell 7 po przygotowaniu konta i uruchomieniu serwera (tworzy sklep w bazie aplikacji, a przy ponowieniu kolejny sklep):
+
+```powershell
+$api = 'https://localhost:7080'
+$login = Read-Host 'E-mail'
+$password = Read-Host 'Hasło' -MaskInput
+$session = Invoke-RestMethod "$api/api/AccountApi/Login" -Method Post -Form @{ Login = $login; Password = $password }
+Remove-Variable password
+$headers = @{ Authorization = 'Bearer ' + $session.access_token }
+$store = Invoke-RestMethod "$api/api/StoreApi" -Method Post -Headers $headers -ContentType 'application/json' -Body (@{ id = 0; name = 'Sklep lokalny' } | ConvertTo-Json)
+Invoke-RestMethod "$api/api/StoreApi/$($store.id)" -Headers $headers
+Invoke-RestMethod "$api/api/StoreApi" -Method Put -Headers $headers -ContentType 'application/json' -Body (@{ id = $store.id; name = 'Sklep lokalny po zmianie' } | ConvertTo-Json)
+Remove-Variable session,headers
+```
+
+## Praca z klientem Vite
+
+Serwer ASP.NET Core uruchom jak wyżej. Vite przekazuje `/api` i `/swagger` do `https://localhost:7080` z weryfikacją TLS. Node może nie korzystać z magazynu zaufania Windows. Wyeksportuj wyłącznie publiczny certyfikat deweloperski do lokalnego pliku i dodaj go do zaufanych certyfikatów proxy:
+
+```powershell
+$certPath = Join-Path $env:TEMP 'webstore-dev-ca.pem'
+dotnet dev-certs https --export-path $certPath --format PEM
+$env:WEBSTORE_DEV_CA_FILE = $certPath
+npm --prefix WebStore.Web/ClientApp run dev
+```
+
+Otwórz adres wypisany przez Vite, a Swagger pod tym adresem z `/swagger/index.html`. Nie ustawiaj `secure: false` ani globalnego wyłączenia TLS. Gotowy build React jest serwowany bez Vite przez ASP.NET Core na 7080. Po zakończeniu pracy można usunąć eksport publicznego certyfikatu z katalogu tymczasowego.
 
 ## Testy
 
-Pełny pakiet obejmuje **77 testów usług i konfiguracji** z EF InMemory oraz **6 testów integracyjnych na rzeczywistym SQL Server**. Po kompilacji:
+Pełny pakiet obejmuje **123 testy**, w tym 77 jednostkowych i 46 integracyjnych na SQL Server. Obejmuje 83 scenariusze Lab1 i 40 scenariuszy HTTP oraz konfiguracji Lab2. Test zakazujący sekretów w publicznych VM dopuszcza wejściowe hasło logowania oraz wewnętrzne ustawienie klucza JWT. Oddzielne sprawdzenie Swaggera wyklucza ten model konfiguracji ze schematów API. Po kompilacji uruchom testy:
 
 ```powershell
 dotnet test WebStore.sln --no-build --no-restore
@@ -79,7 +169,7 @@ Każdy test SQL tworzy osobną bazę `WebStoreTests_<losowy GUID>`, stosuje migr
 
 Aby uruchomić testy na osobnej instancji SQL Server, ustaw `WEBSTORE_TEST_SQL_CONNECTION` na połączenie z kontem mającym uprawnienia tworzenia i usuwania baz. Infrastruktura zawsze zastępuje `Initial Catalog` własną losową nazwą testową. Nie ustawiaj tej zmiennej na serwer produkcyjny.
 
-Testy SQL sprawdzają ponowne zastosowanie migracji, TPH, daty UTC, precyzję kwot, FK, CHECK, unikalność, zakaz kasowania powiązanych danych, współpracę pięciu usług oraz wycofanie całej transakcji po kontrolowanej awarii zapisu pozycji zamówienia. Dwa testy regresji obejmują ponowne użycie kontekstu po fakturowaniu zamówienia lub zmianie jego klienta w innym kontekście.
+Testy SQL sprawdzają ponowne zastosowanie migracji, TPH, daty UTC, precyzję kwot, FK, CHECK, unikalność, zakaz kasowania powiązanych danych, współpracę pięciu usług oraz wycofanie całej transakcji po kontrolowanej awarii zapisu pozycji zamówienia. Dwa testy regresji obejmują ponowne użycie kontekstu po fakturowaniu zamówienia lub zmianie jego klienta w innym kontekście. Nowe testy korzystają z WebApplicationFactory i rzeczywistego pipeline ASP.NET Core: routingu, walidacji, JWT, roli Admin, kontrolerów i usług. Badają wszystkie 23 operacje biznesowe, logowanie, niepoprawne tokeny, statusy i konflikty, Swagger oraz opcjonalne konto. Wygaśnięcie JWT sprawdzane jest kontrolowanym zegarem, bez oczekiwania 20 minut.
 
 ## Układ rozwiązania
 
@@ -88,11 +178,11 @@ Testy SQL sprawdzają ponowne zastosowanie migracji, TPH, daty UTC, precyzję kw
 | `WebStore.Model` | 12 encji domenowych; użytkownicy Identity z kluczem `int` |
 | `WebStore.DAL` | `ApplicationDbContext`, SQL Server, TPH, ograniczenia i migracje |
 | `WebStore.ViewModels` | Modele wejściowe i wynikowe `Vm` |
-| `WebStore.Services` | Interfejsy, pięć usług, walidacja, mapowanie i transakcje |
-| `WebStore.Web` | Konfiguracja DI i serwowanie klienta React |
+| `WebStore.Services` | Pięć usług domenowych, AccountService, walidacja, mapowanie i transakcje |
+| `WebStore.Web` | Kontrolery, JWT, Swagger, przygotowanie konta, DI i serwowanie React |
 | `WebStore.Tests` | Testy jednostkowe i integracyjne |
 
-Usługi działają bez HTTP. Rejestruje je `AddWebStoreServices`; wymagają kontekstu EF i są tworzone w zakresie DI. Modele z `Id = null` lub `0` tworzą rekord, dodatnie ID aktualizuje istniejący. Odczyty są uporządkowane po ID i nie śledzą zmian. Zapis w SQL Server używa transakcji `Serializable`; przed sprawdzeniem reguł odłącza niezmienione encje zapamiętane przez kontekst, dzięki czemu zapytania wczytują bieżący stan bazy. Kontrakty błędów i reguły biznesowe są opisane w P04–P09 dokumentu sprintu.
+Usługi domenowe działają bez HTTP. Rejestruje je `AddWebStoreServices`; wymagają kontekstu EF i są tworzone w zakresie DI. Modele z `Id = null` lub `0` tworzą rekord, dodatnie ID aktualizuje istniejący. Odczyty są uporządkowane po ID i nie śledzą zmian. Zapis w SQL Server używa transakcji `Serializable`; przed sprawdzeniem reguł odłącza niezmienione encje zapamiętane przez kontekst, dzięki czemu zapytania wczytują bieżący stan bazy. Reguły domenowe opisano w P04–P09 sprintu-01, kontrakt HTTP w P01–P06 sprintu-02. `AddWebStoreApi` rejestruje warstwę HTTP, AccountService i ustawienia JWT.
 
 Przy kolejnej uzgodnionej zmianie modelu utwórz **nową** migrację przez `dotnet ef migrations add NazwaZmiany --project WebStore.DAL`, a następnie zastosuj ją przez `database update`. Nie generuj ponownie migracji początkowej przy zwykłym odtwarzaniu projektu.
 

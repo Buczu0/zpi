@@ -692,3 +692,13 @@ Pierwsza próba `git push origin main` zakończyła się błędem uwierzytelnian
 Ponowiony push zakończył się sukcesem: `71488d1..4bafb0d main -> main`. Kontrolne polecenie push bez interaktywnych monitów zwróciło `Everything up-to-date`. `git ls-remote origin refs/heads/main` potwierdził **`4bafb0d0edb029aa8f94e142a5dd4815602293ef`**, zgodny z lokalnym HEAD i zawierający commit kodu K2 `4995dc234ce0567360445e9c524691f5d34a8c48`. Nie było konfliktów ani zmiany zaakceptowanych plików aplikacji.
 
 Końcowy commit dokumentacyjny utrwala zamknięcie sprintu i wynik ZGODNE; jego hash jest podany w rozmowie, aby nie tworzyć samoodwołania we własnym commicie. Aktualizacje raportu są metadanymi procesu i nie zmieniają K2 ani jej akceptacji.
+
+### Kontrola przed rozpoczęciem sprintu-02 — 2026-11-21
+
+Na polecenie lidera recenzent potwierdził gotowość Lab1 jako podstawy kolejnego sprintu. Wszystkie 80 plików zaakceptowanej K2 oraz źródłowy PDF są zgodne z zapisanymi sumami SHA-256. Nie zmieniano kodu, testów ani konfiguracji.
+
+- `dotnet build WebStore.sln --no-restore`: sukces, 0 błędów i 0 ostrzeżeń, z kompilacją React. Bieżące SDK: 10.0.115, dopuszczone przez `global.json`.
+- `dotnet test WebStore.sln --no-build --no-restore`: 83/83, 0 niepowodzeń, 0 pominięć; w tym sześć testów SQL Server i obie regresje R01–R02.
+- Dosłano wcześniej przygotowany końcowy commit dokumentacyjny `20963dc78759fb607c536b6c133bf02135df9d97`. `git ls-remote origin refs/heads/main` potwierdził ten sam identyfikator na GitHubie; obejmuje on dostawę K2 i zamknięcie sprintu.
+
+Wynik: **ZGODNE** dla zaakceptowanego zakresu US1, z udokumentowanymi odstępstwami D01–D06 od instrukcji PDF. Podtrzymano wynik 56/56 kryteriów i zamknięcie R01–R02. Jest to kontrola niezmienionej dostawy, a nie nowa wersja kodu ani ponowna pełna recenzja interfejsu. Następny dozwolony krok: analiza wymagań sprintu-02 przez analityka; jego implementacja wymaga osobnej akceptacji nowych user stories.

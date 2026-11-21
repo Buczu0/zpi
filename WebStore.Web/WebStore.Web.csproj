@@ -3,6 +3,10 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);ClientApp/node_modules/**;ClientApp/dist/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.13" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.13" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
+    <PackageReference Include="Swashbuckle.AspNetCore.Newtonsoft" Version="10.3.1" />
     <ProjectReference Include="../WebStore.Model/WebStore.Model.csproj" />
     <ProjectReference Include="../WebStore.DAL/WebStore.DAL.csproj" />
     <ProjectReference Include="../WebStore.ViewModels/WebStore.ViewModels.csproj" />

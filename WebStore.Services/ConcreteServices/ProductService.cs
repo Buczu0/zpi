@@ -15,6 +15,21 @@ public class ProductService(ApplicationDbContext db, IMapper mapper, ILogger<Pro
 {
     private IQueryable<Product> Query => DbContext.Products.AsNoTracking().Include(x => x.Stocks);
 
+    public void DeleteProduct(int id)
+    {
+        if (id <= 0) throw new ArgumentException("Id musi być dodatnie.", nameof(id));
+        Write(() =>
+        {
+            var product = DbContext.Products.SingleOrDefault(x => x.Id == id)
+                ?? throw new KeyNotFoundException("Nie znaleziono produktu.");
+            if (DbContext.ProductStocks.Any(x => x.ProductId == id)
+                || DbContext.OrderProducts.Any(x => x.ProductId == id))
+                throw new InvalidOperationException("Nie można usunąć produktu powiązanego ze stanem magazynowym lub zamówieniem.");
+            DbContext.Products.Remove(product);
+            return true;
+        });
+    }
+
     public ProductVm AddOrUpdateProduct(AddOrUpdateProductVm model)
     {
         ArgumentNullException.ThrowIfNull(model);

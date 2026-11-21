@@ -3,6 +3,7 @@
     <ProjectReference Include="../WebStore.Model/WebStore.Model.csproj" />
     <ProjectReference Include="../WebStore.DAL/WebStore.DAL.csproj" />
     <ProjectReference Include="../WebStore.ViewModels/WebStore.ViewModels.csproj" />
-    <PackageReference Include="AutoMapper" Version="16.1.1" />
+    <PackageReference Include="AutoMapper" Version="16.3.0" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
   </ItemGroup>
 </Project>

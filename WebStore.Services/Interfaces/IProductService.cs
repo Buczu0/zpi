@@ -7,6 +7,7 @@ namespace WebStore.Services.Interfaces;
 public interface IProductService
 {
     ProductVm AddOrUpdateProduct(AddOrUpdateProductVm model);
+    void DeleteProduct(int id);
     ProductVm? GetProduct(Expression<Func<Product, bool>> filter);
     IReadOnlyList<ProductVm> GetProducts(Expression<Func<Product, bool>>? filter = null);
 }

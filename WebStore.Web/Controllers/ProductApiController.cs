@@ -1,0 +1,46 @@
+using System.ComponentModel.DataAnnotations;
+using AutoMapper;
+using Microsoft.AspNetCore.Mvc;
+using WebStore.Services.Interfaces;
+using WebStore.ViewModels.VM;
+using WebStore.Web.Api;
+
+namespace WebStore.Web.Controllers;
+
+public sealed class ProductApiController(ILogger<ProductApiController> logger, IMapper mapper, IProductService service)
+    : BaseApiController(logger, mapper)
+{
+    [HttpGet]
+    [ProducesResponseType(typeof(IReadOnlyList<ProductVm>), 200)]
+    public ActionResult<IReadOnlyList<ProductVm>> Get() => Ok(service.GetProducts());
+
+    [HttpGet("{id:int}")]
+    [ProducesResponseType(typeof(ProductVm), 200)]
+    public ActionResult<ProductVm> GetById([Range(1, int.MaxValue)] int id)
+        => Ok(service.GetProduct(x => x.Id == id) ?? throw new KeyNotFoundException("Nie znaleziono rekordu."));
+
+    [HttpPost]
+    [ProducesResponseType(typeof(ProductVm), 201)]
+    public ActionResult<ProductVm> Post([FromBody] ProductWriteRequest request)
+    {
+        RequireCreateId(request.Id);
+        var result = service.AddOrUpdateProduct(request.ToServiceModel());
+        return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+    }
+
+    [HttpPut]
+    [ProducesResponseType(typeof(ProductVm), 200)]
+    public ActionResult<ProductVm> Put([FromBody] ProductWriteRequest request)
+    {
+        RequireUpdateId(request.Id);
+        return Ok(service.AddOrUpdateProduct(request.ToServiceModel()));
+    }
+
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(204)]
+    public IActionResult Delete([Range(1, int.MaxValue)] int id)
+    {
+        service.DeleteProduct(id);
+        return NoContent();
+    }
+}

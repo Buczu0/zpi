@@ -25,8 +25,11 @@ public sealed class ConfigurationTests
     [Fact]
     public void Public_view_models_do_not_expose_credentials()
     {
-        var forbidden = new[] { "Password", "PasswordHash", "SecurityStamp", "ConcurrencyStamp" };
+        var forbidden = new[] { "Password", "PasswordHash", "SecurityStamp", "ConcurrencyStamp", "SecretKey" };
         foreach (var type in typeof(WebStore.ViewModels.VM.ProductVm).Assembly.GetTypes())
-            Assert.DoesNotContain(type.GetProperties(), p => forbidden.Contains(p.Name));
+            Assert.DoesNotContain(type.GetProperties(), p => forbidden.Contains(p.Name)
+                // US1 sprintu-02 dodaje formularz wejściowy i wewnętrzną konfigurację, nie pola odpowiedzi biznesowych.
+                && !(type == typeof(WebStore.ViewModels.VM.LoginUserVm) && p.Name == "Password")
+                && !(type == typeof(WebStore.ViewModels.VM.JwtOptionsVm) && p.Name == "SecretKey"));
     }
 }

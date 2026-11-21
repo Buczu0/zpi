@@ -3,6 +3,9 @@ using Microsoft.EntityFrameworkCore;
 using WebStore.DAL.EF;
 using WebStore.Model.DataModels;
 using WebStore.Services.Configuration;
+using Microsoft.Extensions.Options;
+using WebStore.ViewModels.VM;
+using WebStore.Web.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -12,9 +15,35 @@ builder.Services.AddIdentityCore<User>()
     .AddRoles<IdentityRole<int>>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddWebStoreServices();
+builder.Services.AddWebStoreApi(builder.Configuration);
 
 var app = builder.Build();
+_ = app.Services.GetRequiredService<IOptions<JwtOptionsVm>>().Value;
+await using (var scope = app.Services.CreateAsyncScope())
+    await scope.ServiceProvider.GetRequiredService<BootstrapAccount>().RunAsync();
+if (!app.Environment.IsDevelopment()) app.UseHsts();
+app.UseHttpsRedirection();
 app.UseDefaultFiles();
 app.UseStaticFiles();
-app.MapFallbackToFile("index.html");
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("/swagger/v1/swagger.json", "WebStore API v1"));
+}
+app.MapControllers();
+app.MapFallback(async context =>
+{
+    if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/swagger"))
+    {
+        context.Response.StatusCode = 404;
+        return;
+    }
+    context.Response.ContentType = "text/html; charset=utf-8";
+    await context.Response.SendFileAsync(Path.Combine(app.Environment.WebRootPath, "index.html"));
+}).WithMetadata(new HttpMethodMetadata(["GET", "HEAD"]));
 app.Run();
+
+public partial class Program { }
