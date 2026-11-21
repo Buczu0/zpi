@@ -6,15 +6,15 @@
 | --- | --- |
 | Sprint | `sprint-02` / Lab2 |
 | Data rozpoczęcia analizy | 2026-11-21, strefa `Europe/Warsaw` |
-| Etap | `RECENZJA` |
-| Aktywna rola | Recenzent |
+| Etap | `ZAKONCZONY` |
+| Aktywna rola | Brak |
 | Wersja user stories | `US1` — komplet S02-US-001–010, 40 kryteriów; zaakceptowana 2026-11-21 |
-| Wersja kodu | `K2` — zaakceptowana 2026-11-21, sprawdzona przed publikacją |
+| Wersja kodu | `K2` — zaakceptowana i opublikowana 2026-11-21, wynik recenzji `ZGODNE` |
 | Źródło wymagań | `wymagania funkcjonalne/sprint-02/ZPI_N_Lab2.pdf`, 13 stron |
 | SHA-256 źródła | `a9167746574a787dd57be907114bb211ac9df457268afd0ad2e4f56c1874d72c` |
 | Pochodzenie źródła | Kopia pliku wskazanego przez lidera: `../Laboratorium/ZPI_N_Lab2.pdf`; oryginał zachowany. |
 | Podstawa kodu | `main`, commit `20963dc78759fb607c536b6c133bf02135df9d97`; zaakceptowana dostawa K2 sprintu-01 |
-| Następne działanie | Publikacja K2 na `origin/main` i potwierdzenie zdalnej referencji. |
+| Commit kodu K2 | `7bfdd0371b57a82521c88c63b23e0c1631b1648f` na `origin/main` |
 
 Przeczytano wszystkie strony PDF oraz obejrzano tabele i ilustracje na s. 3 i 9–12, w tym konfigurację proxy, widoki Swaggera, logowanie i nagłówek Bearer. Numeracja źródeł oznacza strony PDF liczone od 1.
 
@@ -59,7 +59,7 @@ Instrukcje klikania w Postmanie oraz zrzuty przykładowych kont nie są zgodą n
 
 ## Otwarte pytania i blokady
 
-Brak otwartych pytań o zakres i usterek. Do zamknięcia sprintu pozostała publikacja.
+Brak.
 
 ## Uzgodnione doprecyzowania — P01–P06
 
@@ -503,7 +503,7 @@ Bazowy commit `20963dc78759fb607c536b6c133bf02135df9d97` na `main`. Poniższa ta
 
 ## Ponowna recenzja K2
 
-Recenzję wykonano 2026-11-21 w strefie Europe/Warsaw dla US1 i zaakceptowanego K2. Bazowy commit to `20963dc78759fb607c536b6c133bf02135df9d97`. Potwierdzono 36/36 sum SHA-256, komplet ścieżek oraz sumę źródłowego PDF. Ponownie sprawdzono obie usterki K1 i regresję wymaganą przed publikacją.
+Recenzję wykonano 2026-11-21 w strefie Europe/Warsaw dla US1 i zaakceptowanego K2. Bazowy commit to `20963dc78759fb607c536b6c133bf02135df9d97`. Potwierdzono 36/36 sum SHA-256, komplet ścieżek oraz sumę źródłowego PDF. Ponownie sprawdzono obie usterki K1 i regresję. Po potwierdzonej publikacji wynik to **`ZGODNE`**, spełniono wszystkie 40 kryteriów.
 
 - `dotnet build WebStore.sln --no-restore` zakończyło się bez błędów i ostrzeżeń, z kompilacją React przez Vite. Środowisko używa .NET 10, Node i SQL Server LocalDB.
 - Dwa kolejne `dotnet test WebStore.sln --no-build --no-restore` w recenzji dały 123/123 bez pominięć. Każdy pełny przebieg trwał 15 s.
@@ -553,10 +553,10 @@ Recenzję wykonano 2026-11-21 w strefie Europe/Warsaw dla US1 i zaakceptowanego 
 | S02-US-010-KA-01 | `SPEŁNIONE` | Pełna kompilacja bez błędów i ostrzeżeń. Dwa kolejne przebiegi recenzenta po 123/123. W pakiecie pozostały 83 scenariusze Lab1. |
 | S02-US-010-KA-02 | `SPEŁNIONE` | 123 testy obejmują autoryzację, operacje, kontrakt błędów i przypadki dodane po K1. Testy relacyjne mają własne bazy SQL oraz konta. Dodatkowa próba przez HTTPS potwierdziła walidację czterech pól przy pominięciu i null. |
 | S02-US-010-KA-03 | `SPEŁNIONE` | Recenzent zweryfikował manifest, podjął samodzielne próby i przebieg przeglądarkowy, ponowił pakiet testów i zapisał wyniki kryteriów. |
-| S02-US-010-KA-04 | `NIEZWERYFIKOWANE` | Wysłanie zaakceptowanej dostawy po recenzji i potwierdzenie przez zdalną referencję jest w toku. |
+| S02-US-010-KA-04 | `SPEŁNIONE` | `git push origin main` opublikował commit `7bfdd0371b57a82521c88c63b23e0c1631b1648f`, a `git ls-remote origin refs/heads/main` potwierdził jego identyfikator. Zweryfikowano listę plików oraz zgodność bajtów indeksu. Dostawa nie zawiera sekretów, wyników kompilacji ani tymczasowego podglądu. |
 | S02-US-010-KA-05 | `SPEŁNIONE` | Testy pięciu zasobów obejmują reguły identyfikatorów, Location prowadzące do GET oraz ProblemDetails dla 400/404/409. Kontrolowana awaria IOException w pięciu usługach dała 500 z ogólnym komunikatem. |
 | S02-US-010-KA-06 | `SPEŁNIONE` | Swagger przedstawia DELETE produktu. Testy czterech pozostałych zasobów zwróciły 405 dla DELETE i nie wywołały operacji zapisu. |
 
 ## Stan przekazania
 
-Sprawdzono wszystkie 39 kryteriów weryfikowanych przed publikacją. Nie stwierdzono otwartych usterek. K2 przechodzi do uzgodnionej publikacji na `origin/main`. Zamknięcie sprintu wymaga potwierdzenia zdalnej referencji zgodnie z S02-US-010-KA-04.
+Sprint-02 zamknięto z wynikiem **`ZGODNE`**. Obie usterki K1 zamknięto na K2, a publikację zweryfikowano na `origin/main`. Commit kodu zawiera sprawdzone pliki K2. Późniejszy zapis wyniku publikacji aktualizuje raport sprintu.
