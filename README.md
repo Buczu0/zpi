@@ -1,8 +1,8 @@
 # WebStore — projekt ZPI
 
-WebStore łączy ASP.NET Core, React i SQL Server. Lab1 dostarczył model danych oraz usługi produktów, zamówień, faktur, sklepów i adresów. Lab2 udostępnia je przez API z logowaniem JWT, rolą `Admin` i Swaggerem. Strona startowa jest po polsku; nowe ekrany biznesowe React są poza zakresem sprintu-02.
+WebStore łączy ASP.NET Core, React i SQL Server. Lab1 dostarczył model danych oraz usługi produktów, zamówień, faktur, sklepów i adresów. Lab2 udostępnia je przez API z logowaniem JWT, rolą `Admin` i Swaggerem. Lab3 dodaje pracownię ćwiczeń React pod `/lab3`.
 
-Zakres, decyzje lidera, wyniki sprawdzeń i wersje dostaw znajdują się w [raporcie sprintu-01](sprinty/sprint-01/sprint.md) oraz [raporcie sprintu-02](sprinty/sprint-02/sprint.md). Zasady pracy ról opisuje [chatgpt.md](chatgpt.md).
+Zakres, decyzje lidera i wyniki sprawdzeń są w raportach [sprintu-01](sprinty/sprint-01/sprint.md), [sprintu-02](sprinty/sprint-02/sprint.md) i [sprintu-03](sprinty/sprint-03/sprint.md). Zasady pracy ról opisuje [chatgpt.md](chatgpt.md).
 
 ## Wymagane środowisko
 
@@ -14,6 +14,7 @@ Zakres, decyzje lidera, wyniki sprawdzeń i wersje dostaw znajdują się w [rapo
 | Node.js / npm | 22.21.0 / 10.9.4; klient wymaga Node `^20.19.0` lub `>=22.12.0` |
 | SQL Server Express LocalDB | 2022, silnik 16.0.1000.6, instancja `MSSQLLocalDB` |
 | React / Vite | 19.3.1 / 8.3.5 |
+| TypeScript (Lab3) | 6.0.3 |
 | AutoMapper | 16.3.0 |
 | JWT / Swagger | System.IdentityModel.Tokens.Jwt 8.23.0 / Swashbuckle 10.3.1 |
 
@@ -135,6 +136,28 @@ Remove-Variable session,headers
 ```
 
 ## Praca z klientem Vite
+
+Do samych ćwiczeń Lab3 wystarczy klient Vite. W katalogu głównym:
+
+```powershell
+npm --prefix WebStore.Web/ClientApp ci
+npm --prefix WebStore.Web/ClientApp run typecheck
+npm --prefix WebStore.Web/ClientApp run dev
+```
+
+Dopisz `/lab3` do adresu wypisanego przez Vite, domyślnie `http://localhost:5173/lab3`. W aplikacji serwowanej przez ASP.NET Core użyj `https://localhost:7080/lab3`. Na stronie głównej prowadzi tam odnośnik „Ćwiczenia Lab3”. Nawigacja Lab3 podaje numery zadań z instrukcji. W liście produktów i wyborze linków oba warianty są dostępne za pomocą przełączników na danym ekranie.
+
+Ćwiczenia korzystają z lokalnych danych i stanu komponentów. Odświeżenie strony przywraca stan początkowy wybranego ćwiczenia. `npm --prefix WebStore.Web/ClientApp run build` sprawdza typy i generuje klienta w katalogu `WebStore.Web/wwwroot`. Kompilacja solucji uruchamia ten sam krok.
+
+### Zdjęcia galerii Lab3
+
+| Plik | Autor i źródło | Licencja i wersja |
+| --- | --- | --- |
+| `morskie-oko.jpg` | Jkolo95, [Tatry - Morskie Oko](https://commons.wikimedia.org/wiki/File:Tatry_-_Morskie_Oko.jpg) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), oryginał |
+| `przedni-staw.jpg` | Cybularny, [2020 Dolina Pięciu Stawów Polskich, 5](https://commons.wikimedia.org/wiki/File:2020_Dolina_Pi%C4%99ciu_Staw%C3%B3w_Polskich,_5.jpg) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), wersja 1280 px udostępniona przez Wikimedia |
+| `giewont.jpg` | Marek Ślusarczyk (Tupungato), [Giewont od wschodu](https://commons.wikimedia.org/wiki/File:Giewont_from_the_East,_Tatry,_Poland.jpg) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), oryginał |
+
+### Połączenie Vite z serwerem API
 
 Serwer ASP.NET Core uruchom jak wyżej. Vite przekazuje `/api` i `/swagger` do `https://localhost:7080` z weryfikacją TLS. Node może nie korzystać z magazynu zaufania Windows. Wyeksportuj wyłącznie publiczny certyfikat deweloperski do lokalnego pliku i dodaj go do zaufanych certyfikatów proxy:
 
