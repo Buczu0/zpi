@@ -38,3 +38,5 @@ a:focus-visible { outline: 3px solid #c97844; outline-offset: 6px; border-radius
   .package-front { top: 120px; }
   footer { flex-direction: column; gap: 8px; }
 }
+
+.home-links { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }

@@ -24,16 +24,19 @@ public sealed class ProductApiController(ILogger<ProductApiController> logger, I
     public ActionResult<ProductVm> Post([FromBody] ProductWriteRequest request)
     {
         RequireCreateId(request.Id);
-        var result = service.AddOrUpdateProduct(request.ToServiceModel());
+        var result = service.AddOrUpdateProduct(request.ToServiceModel(request.ImageBytes));
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
     [HttpPut]
     [ProducesResponseType(typeof(ProductVm), 200)]
-    public ActionResult<ProductVm> Put([FromBody] ProductWriteRequest request)
+    public ActionResult<ProductVm> Put([FromBody] ProductUpdateRequest request)
     {
         RequireUpdateId(request.Id);
-        return Ok(service.AddOrUpdateProduct(request.ToServiceModel()));
+        var result = request.ImageBytes is { } image
+            ? service.AddOrUpdateProduct(request.ToServiceModel(image))
+            : service.UpdateProductDetails(request.ToServiceModel([]));
+        return Ok(result);
     }
 
     [HttpDelete("{id:int}")]

@@ -24,8 +24,12 @@ public sealed class ApiConfigurationTests
         var document = (await host.Client.GetFromJsonAsync<JsonObject>("/swagger/v1/swagger.json"))!;
         Assert.Equal("WebStore API", document["info"]!["title"]!.GetValue<string>());
         var paths = document["paths"]!.AsObject();
-        Assert.Null(document["components"]!["schemas"]!["JwtOptionsVm"]);
-        Assert.Equal(13, paths.Count);
+        var schemas = document["components"]!["schemas"]!;
+        Assert.Null(schemas["JwtOptionsVm"]);
+        Assert.Contains(schemas["ProductWriteRequest"]!["required"]!.AsArray(), x => x!.GetValue<string>() == "imageBytes");
+        Assert.DoesNotContain(schemas["ProductUpdateRequest"]!["required"]!.AsArray(), x => x!.GetValue<string>() == "imageBytes");
+        Assert.NotNull(schemas["ProductUpdateRequest"]!["properties"]!["imageBytes"]);
+        Assert.Equal(14, paths.Count);
         foreach (var resource in new[] { "Product", "Order", "Invoice", "Store", "Address" })
         {
             var path = "/api/" + resource + "Api";
@@ -38,8 +42,12 @@ public sealed class ApiConfigurationTests
                 Assert.NotNull(operation["responses"]!["400"]!["content"]!["application/problem+json"]);
             }
             Assert.NotNull(paths[path + "/{id}"]!["get"]);
-            Assert.Equal(resource == "Product", paths[path + "/{id}"]!["delete"] is not null);
+            var deletion = paths[path + "/{id}"]!["delete"]!;
+            Assert.NotNull(deletion["security"]![0]!["Bearer"]);
+            Assert.NotNull(deletion["responses"]!["204"]);
+            Assert.NotNull(deletion["responses"]!["409"]);
         }
+        Assert.NotNull(paths["/api/LookupsApi"]!["get"]!["security"]![0]!["Bearer"]);
         Assert.NotNull(paths["/api/StoreApi/{storeId}/employees/{employeeId}"]!["put"]);
         Assert.NotNull(paths["/api/AddressApi/customer/{customerId}/defaults"]!["put"]);
         var login = paths["/api/AccountApi/Login"]!["post"]!;

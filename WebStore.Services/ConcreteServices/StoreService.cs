@@ -45,6 +45,21 @@ public class StoreService(ApplicationDbContext db, IMapper mapper, ILogger<Store
         });
     }
 
+    public void DeleteStore(int id)
+    {
+        if (id <= 0) throw new ArgumentException("Id musi być dodatnie.", nameof(id));
+        Write(() =>
+        {
+            var store = DbContext.Stores.SingleOrDefault(x => x.Id == id)
+                ?? throw new KeyNotFoundException("Nie znaleziono sklepu.");
+            if (DbContext.Addresses.Any(x => x.StationaryStoreId == id) ||
+                DbContext.Employees.Any(x => x.StationaryStoreId == id))
+                throw new InvalidOperationException("Sklep ma przypisane adresy lub pracowników.");
+            DbContext.Stores.Remove(store);
+            return store;
+        });
+    }
+
     public StoreVm? GetStore(Expression<Func<StationaryStore, bool>> filter) => ReadOne<StationaryStore, StoreVm>(Query, filter);
     public IReadOnlyList<StoreVm> GetStores(Expression<Func<StationaryStore, bool>>? filter = null) => ReadMany<StationaryStore, StoreVm>(Query, filter);
 }

@@ -79,6 +79,20 @@ public class AddressService(ApplicationDbContext db, IMapper mapper, ILogger<Add
         return address;
     }
 
+    public void DeleteAddress(int id)
+    {
+        if (id <= 0) throw new ArgumentException("Id musi być dodatnie.", nameof(id));
+        Write(() =>
+        {
+            var address = DbContext.Addresses.SingleOrDefault(x => x.Id == id)
+                ?? throw new KeyNotFoundException("Nie znaleziono adresu.");
+            if (DbContext.Customers.Any(x => x.BillingAddressId == id || x.ShippingAddressId == id))
+                throw new InvalidOperationException("Adres jest domyślnym adresem klienta. Zmień przypisanie przed usunięciem.");
+            DbContext.Addresses.Remove(address);
+            return address;
+        });
+    }
+
     public AddressVm? GetAddress(Expression<Func<Address, bool>> filter) => ReadOne<Address, AddressVm>(Query, filter);
     public IReadOnlyList<AddressVm> GetAddresses(Expression<Func<Address, bool>>? filter = null) => ReadMany<Address, AddressVm>(Query, filter);
 }

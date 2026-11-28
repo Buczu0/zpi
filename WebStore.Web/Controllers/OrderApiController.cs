@@ -27,6 +27,14 @@ public sealed class OrderApiController(ILogger<OrderApiController> logger, IMapp
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(204)]
+    public IActionResult Delete([Range(1, int.MaxValue)] int id)
+    {
+        service.DeleteOrder(id);
+        return NoContent();
+    }
+
     [HttpPut]
     [ProducesResponseType(typeof(OrderVm), 200)]
     public ActionResult<OrderVm> Put([FromBody] AddOrUpdateOrderVm model)

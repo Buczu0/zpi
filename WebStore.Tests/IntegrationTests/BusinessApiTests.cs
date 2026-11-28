@@ -88,7 +88,7 @@ public sealed class BusinessApiTests
         var ids = list.Select(x => x!["id"]!.GetValue<int>()).ToArray();
         Assert.Equal(ids.OrderBy(x => x), ids);
         if (resource != "Product")
-            Assert.Equal(HttpStatusCode.MethodNotAllowed, (await host.Client.DeleteAsync(url + "/" + id)).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await host.Client.DeleteAsync(url + "/" + id)).StatusCode);
     }
 
     [Theory]
@@ -143,6 +143,74 @@ public sealed class BusinessApiTests
         var saved = await host.Client.GetFromJsonAsync<ProductVm>("/api/ProductApi/1");
         Assert.Equal(0m, saved!.Price);
         Assert.Equal(0f, saved.Weight);
+    }
+
+    [Fact]
+    public async Task Product_details_put_preserves_an_image_replaced_after_the_initial_read()
+    {
+        await using var host = new ApiTestHost();
+        host.Start();
+        await host.SeedAccountsAsync();
+        await host.AuthorizeAsync();
+
+        const string url = "/api/ProductApi";
+        const int id = 1;
+        var original = (await host.Client.GetFromJsonAsync<ProductVm>($"{url}/{id}"))!;
+        var historical = host.Data.Orders.AddOrUpdateOrder(TestEnvironment.Order());
+        var descriptionEdit = Body(TestEnvironment.Product(id)).AsObject();
+        descriptionEdit["description"] = "Nowy opis ze starszego formularza";
+        descriptionEdit.Remove("imageBytes");
+
+        var imageEdit = TestEnvironment.Product(id);
+        imageEdit.ImageBytes = [11, 22, 33];
+        using var replacement = await host.Client.PutAsJsonAsync(url, imageEdit);
+        Assert.Equal(HttpStatusCode.OK, replacement.StatusCode);
+        Assert.NotEqual(original.ImageBytes, imageEdit.ImageBytes);
+
+        using var details = await host.Client.PutAsJsonAsync(url, descriptionEdit);
+        Assert.Equal(HttpStatusCode.OK, details.StatusCode);
+        var updated = (await details.Content.ReadFromJsonAsync<ProductVm>())!;
+        var saved = (await host.Client.GetFromJsonAsync<ProductVm>($"{url}/{id}"))!;
+        Assert.Equal(imageEdit.ImageBytes, updated.ImageBytes);
+        Assert.Equal(imageEdit.ImageBytes, saved.ImageBytes);
+        Assert.Equal("Nowy opis ze starszego formularza", saved.Description);
+        Assert.Equal(original.Quantity, saved.Quantity);
+        Assert.Equal(original.Price, host.Data.InNewContext(db => db.OrderProducts
+            .Single(x => x.OrderId == historical.Id && x.ProductId == id).UnitPrice));
+    }
+
+    [Fact]
+    public async Task Product_writes_require_an_image_for_creation_and_reject_invalid_explicit_images()
+    {
+        await using var host = new ApiTestHost();
+        host.Start();
+        await host.SeedAccountsAsync();
+        await host.AuthorizeAsync();
+
+        const string url = "/api/ProductApi";
+        const int id = 1;
+        var before = await host.Client.GetFromJsonAsync<JsonArray>(url);
+        var input = Body(TestEnvironment.Product()).AsObject();
+        input.Remove("imageBytes");
+        using var missingImage = await host.Client.PostAsJsonAsync(url, input);
+        await Problem(missingImage, 400);
+
+        foreach (var invalid in new string?[] { null, "", "niepoprawne!" })
+        {
+            input["imageBytes"] = invalid;
+            input.Remove("id");
+            using var create = await host.Client.PostAsJsonAsync(url, input);
+            await Problem(create, 400);
+            input["id"] = id;
+            using var update = await host.Client.PutAsJsonAsync(url, input);
+            await Problem(update, 400);
+        }
+
+        input.Remove("imageBytes");
+        input["id"] = 999999;
+        using var missingProduct = await host.Client.PutAsJsonAsync(url, input);
+        await Problem(missingProduct, 404);
+        Assert.True(JsonNode.DeepEquals(before, await host.Client.GetFromJsonAsync<JsonArray>(url)));
     }
 
     [Fact]

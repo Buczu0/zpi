@@ -3,7 +3,7 @@ using WebStore.ViewModels.VM;
 
 namespace WebStore.Web.Api;
 
-public sealed class ProductWriteRequest
+public abstract class ProductFieldsRequest
 {
     public int? Id { get; set; }
 
@@ -12,9 +12,6 @@ public sealed class ProductWriteRequest
 
     [JsonRequired]
     public string Description { get; set; } = "";
-
-    [JsonRequired]
-    public byte[] ImageBytes { get; set; } = [];
 
     [JsonRequired]
     public decimal Price { get; set; }
@@ -28,15 +25,27 @@ public sealed class ProductWriteRequest
     [JsonRequired]
     public int SupplierId { get; set; }
 
-    public AddOrUpdateProductVm ToServiceModel() => new()
+    public AddOrUpdateProductVm ToServiceModel(byte[] imageBytes) => new()
     {
         Id = Id,
         Name = Name,
         Description = Description,
-        ImageBytes = ImageBytes,
+        ImageBytes = imageBytes,
         Price = Price,
         Weight = Weight,
         CategoryId = CategoryId,
         SupplierId = SupplierId
     };
+}
+
+public sealed class ProductWriteRequest : ProductFieldsRequest
+{
+    [JsonRequired]
+    public byte[] ImageBytes { get; set; } = [];
+}
+
+public sealed class ProductUpdateRequest : ProductFieldsRequest
+{
+    [JsonProperty(Required = Required.DisallowNull)]
+    public byte[]? ImageBytes { get; set; }
 }

@@ -27,6 +27,14 @@ public sealed class AddressApiController(ILogger<AddressApiController> logger, I
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(204)]
+    public IActionResult Delete([Range(1, int.MaxValue)] int id)
+    {
+        service.DeleteAddress(id);
+        return NoContent();
+    }
+
     [HttpPut]
     [ProducesResponseType(typeof(AddressVm), 200)]
     public ActionResult<AddressVm> Put([FromBody] AddOrUpdateAddressVm model)

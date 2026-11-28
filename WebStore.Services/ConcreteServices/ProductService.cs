@@ -30,13 +30,20 @@ public class ProductService(ApplicationDbContext db, IMapper mapper, ILogger<Pro
         });
     }
 
-    public ProductVm AddOrUpdateProduct(AddOrUpdateProductVm model)
+    public ProductVm AddOrUpdateProduct(AddOrUpdateProductVm model) => SaveProduct(model, replaceImage: true);
+
+    public ProductVm UpdateProductDetails(AddOrUpdateProductVm model) => SaveProduct(model, replaceImage: false);
+
+    private ProductVm SaveProduct(AddOrUpdateProductVm model, bool replaceImage)
     {
         ArgumentNullException.ThrowIfNull(model);
         Guard.Id(model.Id);
+        var creating = model.Id.GetValueOrDefault() == 0;
+        if (creating && !replaceImage)
+            throw new ArgumentException("Aktualizacja danych produktu wymaga dodatniego Id.", nameof(model.Id));
         Guard.Text(model.Name, nameof(model.Name));
         Guard.Text(model.Description, nameof(model.Description));
-        if (model.ImageBytes is null || model.ImageBytes.Length == 0)
+        if (replaceImage && model.ImageBytes is not { Length: > 0 })
             throw new ArgumentException("Obraz musi zawierać co najmniej jeden bajt.", nameof(model.ImageBytes));
         Guard.Money(model.Price, nameof(model.Price));
         if (!float.IsFinite(model.Weight) || model.Weight < 0)
@@ -48,12 +55,13 @@ public class ProductService(ApplicationDbContext db, IMapper mapper, ILogger<Pro
                 throw new KeyNotFoundException("Nie znaleziono kategorii.");
             if (!DbContext.Suppliers.Any(x => x.Id == model.SupplierId))
                 throw new KeyNotFoundException("Nie znaleziono dostawcy.");
-            var product = model.Id.GetValueOrDefault() == 0
+            var product = creating
                 ? new Product()
                 : DbContext.Products.Include(x => x.Stocks).SingleOrDefault(x => x.Id == model.Id)
                     ?? throw new KeyNotFoundException("Nie znaleziono produktu.");
             Mapper.Map(model, product);
-            if (model.Id.GetValueOrDefault() == 0) DbContext.Products.Add(product);
+            if (replaceImage) product.ImageBytes = model.ImageBytes.ToArray();
+            if (creating) DbContext.Products.Add(product);
             return product;
         });
         return Mapper.Map<ProductVm>(entity);

@@ -1,7 +1,9 @@
-import React from 'react'
+import React, { lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
 import { LabApp } from './lab3/LabApp'
+
+const Lab4App = lazy(() => import('./lab4/Lab4App'))
 
 function App() {
   return (
@@ -11,7 +13,10 @@ function App() {
           <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 11h18l-1 16H8L7 11Z" /><path d="M11 12V9a5 5 0 0 1 10 0v3" /></svg>
           WebStore<span className="brand-dot">.</span>
         </a>
-        <a className="label lab-entry" href="/lab3">Ćwiczenia Lab3</a>
+        <nav className="home-links" aria-label="WebStore">
+          <a className="label lab-entry" href="/lab3">Ćwiczenia Lab3</a>
+          <a className="label lab-entry" href="/lab4">Panel Lab4</a>
+        </nav>
       </header>
       <main>
         <section className="welcome" aria-labelledby="welcome-title">
@@ -35,5 +40,10 @@ function App() {
   )
 }
 
-const page = window.location.pathname.replace(/\/+$/, '') === '/lab3' ? <LabApp /> : <App />
+const path = window.location.pathname.replace(/\/+$/, '')
+let page = <App />
+if (path === '/lab3') page = <LabApp />
+if (path === '/lab4' || path.startsWith('/lab4/')) {
+  page = <Suspense fallback={<p role="status">Wczytywanie panelu…</p>}><Lab4App /></Suspense>
+}
 createRoot(document.getElementById('root')).render(<React.StrictMode>{page}</React.StrictMode>)

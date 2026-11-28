@@ -15,9 +15,9 @@ public sealed class SqlServerTests
     public void Migration_is_repeatable_and_roundtrips_tph_and_utc()
     {
         using var env = new TestEnvironment(sqlServer: true);
-        Assert.Single(env.Db.Database.GetAppliedMigrations());
+        Assert.Equal(env.Db.Database.GetMigrations(), env.Db.Database.GetAppliedMigrations());
         env.Db.Database.Migrate();
-        Assert.Single(env.Db.Database.GetAppliedMigrations());
+        Assert.Equal(env.Db.Database.GetMigrations(), env.Db.Database.GetAppliedMigrations());
         Assert.Equal(2, env.InNewContext(db => db.Products.Count()));
         Assert.IsType<Customer>(env.InNewContext(db => db.Users.Single(x => x.Id == 1)));
         Assert.IsType<Supplier>(env.InNewContext(db => db.Users.Single(x => x.Id == 3)));

@@ -32,6 +32,8 @@ public class InvoiceService(ApplicationDbContext db, IMapper mapper, ILogger<Inv
                 ? new Invoice()
                 : DbContext.Invoices.Include(x => x.Orders).SingleOrDefault(x => x.Id == model.Id)
                     ?? throw new KeyNotFoundException("Nie znaleziono faktury.");
+            if (invoice.IsArchived)
+                throw new InvalidOperationException("Zarchiwizowana faktura jest dostępna tylko do odczytu.");
             if (DbContext.Invoices.Any(x => x.Number == number && x.Id != model.Id.GetValueOrDefault()))
                 throw new InvalidOperationException("Faktura o tym numerze już istnieje.");
 
@@ -62,6 +64,18 @@ public class InvoiceService(ApplicationDbContext db, IMapper mapper, ILogger<Inv
             return invoice;
         });
         return Mapper.Map<InvoiceVm>(entity);
+    }
+
+    public void ArchiveInvoice(int id)
+    {
+        if (id <= 0) throw new ArgumentException("Id musi być dodatnie.", nameof(id));
+        Write(() =>
+        {
+            var invoice = DbContext.Invoices.SingleOrDefault(x => x.Id == id)
+                ?? throw new KeyNotFoundException("Nie znaleziono faktury.");
+            invoice.IsArchived = true;
+            return invoice;
+        });
     }
 
     public InvoiceVm? GetInvoice(Expression<Func<Invoice, bool>> filter) => ReadOne<Invoice, InvoiceVm>(Query, filter);

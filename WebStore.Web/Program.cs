@@ -22,6 +22,14 @@ _ = app.Services.GetRequiredService<IOptions<JwtOptionsVm>>().Value;
 await using (var scope = app.Services.CreateAsyncScope())
     await scope.ServiceProvider.GetRequiredService<BootstrapAccount>().RunAsync();
 if (!app.Environment.IsDevelopment()) app.UseHsts();
+if (app.Configuration.GetValue<bool>("DemoData:Enabled"))
+{
+    if (!app.Environment.IsDevelopment())
+        throw new InvalidOperationException("Dane demonstracyjne można przygotować wyłącznie w Development.");
+    await using var scope = app.Services.CreateAsyncScope();
+    await DemoData.SeedAsync(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(),
+        scope.ServiceProvider.GetRequiredService<TimeProvider>());
+}
 app.UseHttpsRedirection();
 app.UseDefaultFiles();
 app.UseStaticFiles();

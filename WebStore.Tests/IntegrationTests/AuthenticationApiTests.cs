@@ -90,9 +90,9 @@ public sealed class AuthenticationApiTests
         foreach (var resource in new[] { "Product", "Order", "Invoice", "Store", "Address" })
         {
             var path = "/api/" + resource + "Api";
-            operations.AddRange([(HttpMethod.Get, path), (HttpMethod.Get, path + "/1"), (HttpMethod.Post, path), (HttpMethod.Put, path)]);
+            operations.AddRange([(HttpMethod.Get, path), (HttpMethod.Get, path + "/1"), (HttpMethod.Post, path), (HttpMethod.Put, path), (HttpMethod.Delete, path + "/1")]);
         }
-        operations.AddRange([(HttpMethod.Delete, "/api/ProductApi/2"), (HttpMethod.Put, "/api/StoreApi/2/employees/4"),
+        operations.AddRange([(HttpMethod.Get, "/api/LookupsApi"), (HttpMethod.Put, "/api/StoreApi/2/employees/4"),
             (HttpMethod.Put, "/api/AddressApi/customer/1/defaults")]);
         foreach (var (method, path) in operations)
         {

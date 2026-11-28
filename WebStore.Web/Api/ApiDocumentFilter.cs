@@ -11,6 +11,11 @@ public sealed class ApiDocumentFilter : IDocumentFilter
 {
     public void Apply(OpenApiDocument document, DocumentFilterContext context)
     {
+        // Swashbuckle traktuje Required.DisallowNull jako wymóg obecności pola.
+        if (document.Components?.Schemas is { } schemas &&
+            schemas.TryGetValue(nameof(ProductUpdateRequest), out var productUpdate))
+            productUpdate.Required?.Remove("imageBytes");
+
         foreach (var description in context.ApiDescriptions)
         {
             var path = "/" + description.RelativePath;

@@ -27,6 +27,14 @@ public sealed class StoreApiController(ILogger<StoreApiController> logger, IMapp
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(204)]
+    public IActionResult Delete([Range(1, int.MaxValue)] int id)
+    {
+        service.DeleteStore(id);
+        return NoContent();
+    }
+
     [HttpPut]
     [ProducesResponseType(typeof(StoreVm), 200)]
     public ActionResult<StoreVm> Put([FromBody] AddOrUpdateStoreVm model)

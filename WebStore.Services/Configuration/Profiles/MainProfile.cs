@@ -8,7 +8,9 @@ public class MainProfile : Profile
 {
     public MainProfile()
     {
-        CreateMap<AddOrUpdateProductVm, Product>(MemberList.None).ForMember(x => x.Id, o => o.Ignore());
+        CreateMap<AddOrUpdateProductVm, Product>(MemberList.None)
+            .ForMember(x => x.Id, o => o.Ignore())
+            .ForMember(x => x.ImageBytes, o => o.Ignore());
         CreateMap<AddOrUpdateStoreVm, StationaryStore>(MemberList.None).ForMember(x => x.Id, o => o.Ignore());
         CreateMap<AddOrUpdateAddressVm, Address>(MemberList.None).ForMember(x => x.Id, o => o.Ignore());
         CreateMap<Product, ProductVm>().ForMember(x => x.Quantity, o => o.MapFrom(x => x.Stocks.Sum(s => s.Quantity)));

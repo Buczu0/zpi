@@ -1,6 +1,6 @@
 # WebStore — projekt ZPI
 
-WebStore łączy ASP.NET Core, React i SQL Server. Lab1 dostarczył model danych oraz usługi produktów, zamówień, faktur, sklepów i adresów. Lab2 udostępnia je przez API z logowaniem JWT, rolą `Admin` i Swaggerem. Lab3 dodaje pracownię ćwiczeń React pod `/lab3`.
+WebStore łączy ASP.NET Core, React i SQL Server. Lab1 dostarczył model danych oraz usługi produktów, zamówień, faktur, sklepów i adresów. Lab2 udostępnia je przez API z logowaniem JWT, rolą `Admin` i Swaggerem. Lab3 dodaje pracownię ćwiczeń React pod `/lab3`. Lab4 udostępnia panel administratora pod `/lab4`.
 
 Zakres, decyzje lidera i wyniki sprawdzeń są w raportach [sprintu-01](sprinty/sprint-01/sprint.md), [sprintu-02](sprinty/sprint-02/sprint.md) i [sprintu-03](sprinty/sprint-03/sprint.md). Zasady pracy ról opisuje [chatgpt.md](chatgpt.md).
 
@@ -14,7 +14,7 @@ Zakres, decyzje lidera i wyniki sprawdzeń są w raportach [sprintu-01](sprinty/
 | Node.js / npm | 22.21.0 / 10.9.4; klient wymaga Node `^20.19.0` lub `>=22.12.0` |
 | SQL Server Express LocalDB | 2022, silnik 16.0.1000.6, instancja `MSSQLLocalDB` |
 | React / Vite | 19.3.1 / 8.3.5 |
-| TypeScript (Lab3) | 6.0.3 |
+| TypeScript (Lab3 i Lab4) | 6.0.3 |
 | AutoMapper | 16.3.0 |
 | JWT / Swagger | System.IdentityModel.Tokens.Jwt 8.23.0 / Swashbuckle 10.3.1 |
 
@@ -113,12 +113,15 @@ Login przyjmuje formularz `multipart/form-data`. E-mail jest wyszukiwany bez roz
 | `/api/ProductApi`, `/api/OrderApi`, `/api/InvoiceApi`, `/api/StoreApi`, `/api/AddressApi` | GET lista; POST tworzy; PUT aktualizuje. |
 | Powyższe trasy z `/{id}` | GET pojedynczego rekordu. |
 | `/api/ProductApi/{id}` | DELETE → 204 tylko bez ProductStock i OrderProduct; powiązania, również zerowy stan, dają 409. |
+| `/api/AddressApi/{id}`, `/api/StoreApi/{id}`, `/api/OrderApi/{id}` | DELETE → 204 przy braku blokujących powiązań. Adres domyślny, przypisanie adresu lub pracownika do sklepu i faktura zamówienia dają 409. |
+| `/api/InvoiceApi/{id}` | DELETE → 204 archiwizuje fakturę. Lista zwraca aktywne faktury. GET po ID zwraca też zarchiwizowaną fakturę z polem `isArchived`. |
+| `/api/LookupsApi` | GET zwraca etykiety i identyfikatory kategorii, dostawców i klientów. |
 | `/api/StoreApi/{storeId}/employees/{employeeId}` | PUT przypisuje/przenosi pracownika → 204. |
 | `/api/AddressApi/customer/{customerId}/defaults` | PUT z `billingAddressId` i `shippingAddressId` → 200; null czyści wskazanie. |
 
-Wszystkie operacje biznesowe wymagają roli **Admin**. Przy POST pole `id` można pominąć albo przesłać wartość null lub 0. Utworzenie zwraca 201, VM i Location. Aktualizacja PUT wymaga dodatniego `id` w treści żądania i zwraca 200 z aktualnym VM. Swagger pokazuje osobne reguły dla obu metod. Odczyt daje 200, nieistniejący rekord lub referencja 404, błędne dane 400, a konflikt reguły domenowej 409. Brak lub zły token daje 401, brak roli 403. Nieoczekiwana awaria daje ogólny komunikat 500. Błędy z treścią mają format ProblemDetails / ValidationProblemDetails po polsku. Puste odpowiedzi 401/403 nie wymagają JSON. DELETE pozostałych czterech zasobów daje 405. Dokument OpenAPI jest dostępny pod `/swagger/v1/swagger.json`.
+Wszystkie operacje biznesowe wymagają roli **Admin**. Przy POST pole `id` można pominąć albo przesłać wartość null lub 0. Utworzenie zwraca 201, VM i Location. Aktualizacja PUT wymaga dodatniego `id` w treści żądania i zwraca 200 z aktualnym VM. Swagger pokazuje osobne reguły dla obu metod. Odczyt daje 200, nieistniejący rekord lub referencja 404, błędne dane 400, a konflikt reguły domenowej 409. Brak lub zły token daje 401, brak roli 403. Nieoczekiwana awaria daje ogólny komunikat 500. Błędy z treścią mają format ProblemDetails / ValidationProblemDetails po polsku. Puste odpowiedzi 401/403 nie wymagają JSON. Dokument OpenAPI jest dostępny pod `/swagger/v1/swagger.json`.
 
-POST i PUT produktu wymagają podania m.in. `price`, `weight`, `categoryId` i `supplierId`. Brak pola daje 400 bez zapisania zmian. Cena i waga mogą mieć wartość 0, jeśli podano ją jawnie.
+POST i PUT produktu wymagają podania m.in. `price`, `weight`, `categoryId` i `supplierId`. Brak pola daje 400 bez zapisania zmian. Cena i waga mogą mieć wartość 0, jeśli podano ją jawnie. W POST pole `imageBytes` jest wymagane. PUT z pominiętym `imageBytes` zachowuje aktualny obraz produktu, a przesłanie niepustych bajtów go zastępuje. W obu metodach `null` i pusta zawartość obrazu zwracają 400.
 
 Alternatywny scenariusz w PowerShell 7 po przygotowaniu konta i uruchomieniu serwera (tworzy sklep w bazie aplikacji, a przy ponowieniu kolejny sklep):
 
@@ -169,6 +172,28 @@ npm --prefix WebStore.Web/ClientApp run dev
 ```
 
 Otwórz adres wypisany przez Vite, a Swagger pod tym adresem z `/swagger/index.html`. Nie ustawiaj `secure: false` ani globalnego wyłączenia TLS. Gotowy build React jest serwowany bez Vite przez ASP.NET Core na 7080. Po zakończeniu pracy można usunąć eksport publicznego certyfikatu z katalogu tymczasowego.
+
+## Panel administratora Lab4
+
+Otwórz „Panel Lab4” ze strony startowej lub wejdź na `https://localhost:7080/lab4`. Użyj konta z rolą `Admin` przygotowanego w sekcji [JWT i opcjonalne konto lokalne](#jwt-i-opcjonalne-konto-lokalne). Odświeżenie strony, wylogowanie lub wygaśnięcie tokenu wymaga ponownego logowania. Daty i godziny zamówień i faktur są oznaczone jako UTC.
+
+Po kompilacji rozwiązania przygotuj odrębną bazę demonstracyjną i uruchom tryb Development. Ustawienia JWT i konta Bootstrap wczytaj ze środowiska zgodnie z wcześniejszym opisem.
+
+```powershell
+$env:ConnectionStrings__WebStore = 'Server=(localdb)\MSSQLLocalDB;Database=WebStoreLab4Demo;Integrated Security=true;TrustServerCertificate=true'
+dotnet ef database update --project WebStore.DAL --no-build
+dotnet run --project WebStore.Web --launch-profile WebStore -- --DemoData:Enabled=true
+```
+
+Jawna opcja `DemoData:Enabled=true` przygotowuje kategorię „Lab4 · Wyposażenie demonstracyjne”, klienta Annę Demo, dostawcę Jana Demo, sześć sklepów i dwa adresy. Kolejny start z tą samą bazą korzysta z tych samych danych. Do pracy w Vite użyj [konfiguracji proxy z zaufanym certyfikatem](#połączenie-vite-z-serwerem-api) i otwórz ścieżkę `/lab4` pod adresem Vite. Polecenie `npm --prefix WebStore.Web/ClientApp run typecheck` obejmuje oba laboratoria.
+
+1. W **Adresach** dodaj adres klienta z numerem budynku `12A` i pustym numerem lokalu. Zmień miasto, anuluj usunięcie, następnie je potwierdź. Adres domyślny Anny Demo pozwala sprawdzić konflikt usuwania.
+2. W **Produktach** dodaj pozycję z plikiem obrazu, kategorią, dostawcą, ceną `12,50` i wagą `0`. Edytuj opis z zachowaniem obrazu. Utwórz także produkt, który usuniesz przed dodaniem do zamówienia.
+3. W **Zamówieniach** dodaj i edytuj zamówienie Anny Demo z produktem, dodatnią ilością, przyszłym terminem dostawy UTC i numerem śledzenia `0`. Sprawdź kwotę i pozycje w podglądzie. Drugie niezafakturowane zamówienie pozwala sprawdzić usunięcie wraz z pozycjami.
+4. W **Fakturach** podaj numer i datę UTC po dacie złożenia zamówienia oraz zaznacz zamówienie. Zmień numer i zarchiwizuj fakturę. Wróć do zamówienia i otwórz z niego fakturę, aby zobaczyć jej status, kwotę i powiązania.
+5. W **Sklepach** sprawdź drugą stronę tabeli. Dodaj, zmień nazwę i usuń sklep bez powiązań. `Sklep demo 1` ma adres i jego usunięcie kończy się konfliktem.
+
+W Swaggerze w Development zaloguj się i użyj **Authorize**. Wykonaj POST, GET po nadanym ID, PUT i DELETE dla `/api/AddressApi`. ID klienta uzyskasz z `GET /api/LookupsApi`. Przekaż pola `street`, `buildingNumber`, `apartmentNumber`, `postalCode`, `city`, `country`, `customerId` oraz `stationaryStoreId`, a przy edycji dodaj dodatnie `id` do JSON. Utworzenie zwraca 201, odczyt i edycja 200, a usunięcie wolnego adresu 204. GET po usunięciu daje 404. Usunięcie adresu domyślnego zwraca 409.
 
 ## Testy
 

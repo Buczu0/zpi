@@ -69,6 +69,21 @@ public class OrderService(ApplicationDbContext db, IMapper mapper, ILogger<Order
         return Mapper.Map<OrderVm>(entity);
     }
 
+    public void DeleteOrder(int id)
+    {
+        if (id <= 0) throw new ArgumentException("Id musi być dodatnie.", nameof(id));
+        Write(() =>
+        {
+            var order = DbContext.Orders.Include(x => x.OrderProducts).SingleOrDefault(x => x.Id == id)
+                ?? throw new KeyNotFoundException("Nie znaleziono zamówienia.");
+            if (order.InvoiceId.HasValue)
+                throw new InvalidOperationException("Nie można usunąć zafakturowanego zamówienia.");
+            DbContext.OrderProducts.RemoveRange(order.OrderProducts);
+            DbContext.Orders.Remove(order);
+            return order;
+        });
+    }
+
     public OrderVm? GetOrder(Expression<Func<Order, bool>> filter) => ReadOne<Order, OrderVm>(Query, filter);
     public IReadOnlyList<OrderVm> GetOrders(Expression<Func<Order, bool>>? filter = null) => ReadMany<Order, OrderVm>(Query, filter);
 }
