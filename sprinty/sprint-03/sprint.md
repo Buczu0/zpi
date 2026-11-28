@@ -6,15 +6,15 @@
 | --- | --- |
 | Sprint | `sprint-03` / Lab3 |
 | Data analizy | 2026-11-28, Europe/Warsaw |
-| Etap | `RECENZJA` |
-| Aktywna osoba | Recenzent |
+| Etap | `ZAKONCZONY` |
+| Aktywna osoba | Brak |
 | Wersja user stories | `US1`, zaakceptowana 2026-11-28 |
-| Wersja kodu | `K2`, zaakceptowana 2026-11-28 |
+| Wersja kodu | `K2`, zaakceptowana i opublikowana 2026-11-28, commit `8ce0ef22fb04c11c5ecdbe68b1e81fdaa7fcdedf` |
 | Źródło | [ZPI_N_Lab3.pdf](../../wymagania%20funkcjonalne/sprint-03/ZPI_N_Lab3.pdf), 12 stron |
 | SHA-256 | `02abc466f11e82c9530b1547c083600dfe35838530d10c95db857b13a8bba02d` |
 | Źródło kopii | `../Laboratorium/ZPI_N_Lab3.pdf`, oryginał zachowany |
 | Podstawa | `main` w stanie `5651b1becf0e856fa63894562ff2aadd090cb147`, po zakończeniu sprintu-02 |
-| Następne działanie | Oddanie K2 na `origin/main` i potwierdzenie zdalnego commita |
+| Wynik recenzji | `ZGODNE`, 37/37 kryteriów |
 
 Przeanalizowano 12 stron instrukcji, w tym przykłady kodu, zrzuty na s. 2–4 i 9 oraz treść wszystkich zadań na s. 11–12. Numery stron poniżej są numerami stron pliku PDF.
 
@@ -46,7 +46,7 @@ Decyzje otrzymane 2026-11-28 w strefie Europe/Warsaw. Lider projektu potwierdzi�
 
 ## Otwarte pytania i blokady
 
-Brak otwartych pytań i usterek. Pozostaje potwierdzić oddanie K2 na `origin/main`.
+Brak.
 
 ## User stories — US1
 
@@ -355,7 +355,7 @@ Bazowy commit `5651b1becf0e856fa63894562ff2aadd090cb147` na `main`. Poniższy ma
 
 Ponowną recenzję przeprowadzono 2026-11-28 w strefie Europe/Warsaw dla US1 i zaakceptowanej K2. Potwierdzono zgodność 14 plików z manifestem K2, podstawę `5651b1becf0e856fa63894562ff2aadd090cb147` oraz SHA-256 PDF. Od K1 zmienił się tylko `WebStore.Web/ClientApp/src/lab3/ProductLists.tsx`.
 
-**Sprawdzenia przed oddaniem zakończyły się pozytywnie.** Potwierdzono 36 z 37 kryteriów. Do potwierdzenia pozostaje S03-US-011-KA-04, obejmujące publikację na `origin/main`.
+**Wynik `ZGODNE`.** Potwierdzono wszystkie 37 kryteriów, w tym oddanie na `origin/main`. Usterkę S03-K1-U01 zamknięto.
 
 - Na Windows, z .NET SDK 10 i Node.js 22, `dotnet build WebStore.sln --no-restore` wykonało kontrolę TypeScript i kompilację klienta Vite oraz .NET. Wynik: 0 błędów i 0 ostrzeżeń.
 - `dotnet test WebStore.sln --no-build --no-restore` zakończyło się wynikiem **123/123**, w tym 46 testów integracyjnych na SQL Server LocalDB. Nie było niepowodzeń ani pominięć. Raportowany czas testów wyniósł 15 s.
@@ -402,7 +402,7 @@ Ponowną recenzję przeprowadzono 2026-11-28 w strefie Europe/Warsaw dla US1 i z
 | S03-US-011-KA-01 | `SPEŁNIONE` | README opisuje Vite, sprawdzanie typów, drogę z WebStore do `/lab3` i wybór ćwiczenia. Tabela wskazuje źródło, autora, licencję i wersję wszystkich trzech zdjęć. |
 | S03-US-011-KA-02 | `SPEŁNIONE` | Pełna kompilacja z kontrolą typów i klientem przeszła bez ostrzeżeń i błędów. Wszystkie 123 testy Lab1/Lab2, w tym 46 integracyjnych na SQL Server LocalDB, przeszły bez pominięć. |
 | S03-US-011-KA-03 | `SPEŁNIONE` | Po akceptacji K2 recenzent samodzielnie powtórzył ćwiczenia w przeglądarce, 36 prób w obu formularzach, kompilację, regresję i lokalne uruchomienie ASP.NET Core. Wynik każdego kryterium zapisano w tabeli. |
-| S03-US-011-KA-04 | `NIEZWERYFIKOWANE` | Sprawdzenia funkcjonalne i regresja zakończyły się pozytywnie. Potwierdzenie oddania na `origin/main` oczekuje na publikację i odczyt zdalnego commita. |
+| S03-US-011-KA-04 | `SPEŁNIONE` | GitHub potwierdził na `refs/heads/main` commit `8ce0ef22fb04c11c5ecdbe68b1e81fdaa7fcdedf`. Sprawdzono 17 plików dostawy, w tym 14 plików z manifestu K2, trzy zdjęcia w kodzie klienta, raport, zrzut i PDF. W dostawie nie ma zainstalowanych pakietów, wyników kompilacji ani plików tymczasowych. |
 
 ### Wynik ponownego sprawdzenia usterki
 
@@ -410,4 +410,4 @@ Ponowną recenzję przeprowadzono 2026-11-28 w strefie Europe/Warsaw dla US1 i z
 
 ## Stan przekazania
 
-Ponowna recenzja potwierdziła poprawkę S03-K1-U01 i gotowość K2 do oddania. Sprint pozostaje na etapie recenzji do potwierdzenia publikacji na `origin/main`.
+Sprint-03 został zakończony. Zaakceptowaną dostawę K2 opublikowano na `origin/main` w repozytorium [Buczu0/zpi](https://github.com/Buczu0/zpi/commit/8ce0ef22fb04c11c5ecdbe68b1e81fdaa7fcdedf).
