@@ -6,10 +6,11 @@
 | --- | --- |
 | Sprint | `sprint-04` / Lab4 |
 | Data analizy | 2026-11-28, Europe/Warsaw |
-| Etap | `RECENZJA` |
-| Aktywna rola | Recenzent |
+| Etap | `ZAKONCZONY` |
+| Aktywna rola | Brak |
 | Wersja user stories | `US1`, zaakceptowana 2026-11-28 |
-| Wersja kodu | `K2`, zaakceptowana 2026-11-28 |
+| Wersja kodu | `K2`, zaakceptowana i opublikowana 2026-11-28, commit `f38619a4cac7cfa6fd247dce8193cbdeadffbbfb` |
+| Wynik recenzji | `ZGODNE`, 40/40 kryteriów |
 | Źródło | [ZPI_N_Lab4.pdf](../../wymagania%20funkcjonalne/sprint-04/ZPI_N_Lab4.pdf), 19 stron |
 | SHA-256 | `6fa1c2f831208a3a3c9806a8a1b3ce723adf53925cab7ecd14e738a46215c0f2` |
 | Źródło kopii | `../Laboratorium/ZPI_N_Lab4.pdf`, oryginał zachowany |
@@ -43,7 +44,7 @@ Oddanie nastąpi do repozytorium `Buczu0/zpi` na gałęzi `main`, zgodnie z doty
 
 ## Otwarte pytania i blokady
 
-Pozostaje potwierdzenie oddania K2 na `origin/main`.
+Brak.
 
 ## User stories — US1
 
@@ -386,7 +387,7 @@ Bazowy commit `d80ddafbf81babc7a87c42a795b2b7b8730b161b` na `main`. Manifest obe
 
 Ponowną recenzję przeprowadzono 2026-11-28 w strefie Europe/Warsaw dla US1 oraz zaakceptowanej wersji K2. Sprawdzono 45/45 sum SHA-256 dostawy i sumę PDF. Podstawą jest commit `d80ddafbf81babc7a87c42a795b2b7b8730b161b`. Potwierdzono zakres 10 zmienionych plików od K1.
 
-**Sprawdzenia przed oddaniem zakończyły się pozytywnie.** Potwierdzono 39 z 40 kryteriów. Do potwierdzenia pozostaje S04-US-010-KA-04, obejmujące publikację na `origin/main`.
+**Wynik `ZGODNE`.** Potwierdzono wszystkie 40 kryteriów, w tym oddanie na `origin/main`. Usterkę S04-K1-U01 zamknięto.
 
 - Na Windows niezależnie wykonano `dotnet build WebStore.sln --no-restore`. Kontrola typów, Vite i .NET zakończyły się sukcesem. MSBuild zgłosił zero błędów i ostrzeżeń. Vite nadal zgłasza rozmiar pobieranego na żądanie pakietu tabeli, 538,24 kB przed gzip.
 - `dotnet test WebStore.sln --no-build --no-restore` dało **131/131**, bez pominięć. Zestaw obejmuje SQL Server LocalDB, dwa nowe przypadki zapisu obrazu oraz schemat Swaggera.
@@ -436,7 +437,7 @@ Ponowną recenzję przeprowadzono 2026-11-28 w strefie Europe/Warsaw dla US1 ora
 | S04-US-010-KA-01 | `SPEŁNIONE` | README opisuje osobną bazę, środowisko, domyślnego administratora jako opcjonalne konto, oba tryby klienta i Swagger. Weryfikację wykonano z osobną bazą oraz lokalnymi Vite i ASP.NET Core. |
 | S04-US-010-KA-02 | `SPEŁNIONE` | Pełna kompilacja .NET i kontrola typów przeszły. Testy K2 zakończyły się 131/131 bez pominięć. Regresja Lab3 przeszła w Chrome. Testy SQL i HTTP potwierdziły kody błędów, relacje oraz migrację wcześniejszej faktury. |
 | S04-US-010-KA-03 | `SPEŁNIONE` | Powtórzono scenariusze sesji i operacji pięciu zasobów w Chrome, w tym zapis obrazu w dwóch kartach. Swagger pokazał właściwy schemat POST i PUT produktu, a operacje adresu dały kolejno 201, 200, 200, 204 i 404. |
-| S04-US-010-KA-04 | `NIEZWERYFIKOWANE` | Wynik sprawdzeń przed oddaniem jest pozytywny. Kryterium zostanie potwierdzone przez odczyt commita K2 na zdalnej gałęzi main. |
+| S04-US-010-KA-04 | `SPEŁNIONE` | Zdalna gałąź main potwierdziła commit `f38619a4cac7cfa6fd247dce8193cbdeadffbbfb`. Oddanie obejmuje 45 plików z manifestu, źródłowy PDF i raport. Sprawdzono zakres 47 plików oraz pominięcie danych uwierzytelniających, instalowanych pakietów, wyników kompilacji i plików tymczasowych. |
 
 ### Ponowne sprawdzenie S04-K1-U01
 
@@ -446,4 +447,4 @@ Następnie celowo przesłano pusty plik. API zwróciło 400, panel zachował wpi
 
 ## Stan przekazania
 
-Sprawdzenia funkcjonalne K2 zakończyły się pozytywnie. Sprint pozostaje na etapie recenzji do czasu potwierdzenia oddania na `origin/main`.
+Sprint-04 został zakończony. Zdalne `main` potwierdziło dostawę K2 w repozytorium [Buczu0/zpi](https://github.com/Buczu0/zpi/commit/f38619a4cac7cfa6fd247dce8193cbdeadffbbfb).
