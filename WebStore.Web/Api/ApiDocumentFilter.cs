@@ -34,7 +34,9 @@ public sealed class ApiDocumentFilter : IDocumentFilter
             }];
             operation.Responses ??= new OpenApiResponses();
             operation.Responses.TryAdd("401", new OpenApiResponse { Description = "Brak poprawnego tokenu JWT." });
-            operation.Responses.TryAdd("403", new OpenApiResponse { Description = "Wymagana rola Admin." });
+            if (description.ActionDescriptor.EndpointMetadata.OfType<IAuthorizeData>()
+                .Any(authorization => authorization.Roles == "Admin"))
+                operation.Responses.TryAdd("403", new OpenApiResponse { Description = "Wymagana rola Admin." });
         }
     }
 

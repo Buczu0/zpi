@@ -9,5 +9,5 @@
     "verbatimModuleSyntax": true,
     "types": ["vite/client"]
   },
-  "include": ["src/lab3", "src/lab4"]
+  "include": ["src/lab3", "src/lab4", "src/chat"]
 }

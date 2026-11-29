@@ -20,6 +20,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<Address> Addresses => Set<Address>();
     public DbSet<StationaryStore> Stores => Set<StationaryStore>();
+    public DbSet<ChatGroup> ChatGroups => Set<ChatGroup>();
+    public DbSet<ChatGroupMember> ChatGroupMembers => Set<ChatGroupMember>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -39,6 +41,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         b.Entity<Customer>().HasOne(x => x.ShippingAddress).WithMany().HasForeignKey(x => x.ShippingAddressId);
         b.Entity<Customer>().HasMany(x => x.Orders).WithOne(x => x.Customer).HasForeignKey(x => x.CustomerId);
         b.Entity<Supplier>().HasMany(x => x.Products).WithOne(x => x.Supplier).HasForeignKey(x => x.SupplierId);
+
+        b.Entity<ChatGroup>().Property(x => x.Name).HasMaxLength(120);
+        b.Entity<ChatGroup>().HasIndex(x => x.Name).IsUnique();
+        b.Entity<ChatGroupMember>().HasKey(x => new { x.GroupId, x.UserId });
+        b.Entity<ChatGroupMember>().HasOne(x => x.Group).WithMany(x => x.Members).HasForeignKey(x => x.GroupId);
+        b.Entity<ChatGroupMember>().HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId);
 
         b.Entity<Product>().ToTable("Products", t =>
         {

@@ -237,6 +237,42 @@ namespace WebStore.DAL.Migrations
                         });
                 });
 
+            modelBuilder.Entity("WebStore.Model.DataModels.ChatGroup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("ChatGroups");
+                });
+
+            modelBuilder.Entity("WebStore.Model.DataModels.ChatGroupMember", b =>
+                {
+                    b.Property<int>("GroupId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("GroupId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ChatGroupMembers");
+                });
+
             modelBuilder.Entity("WebStore.Model.DataModels.Invoice", b =>
                 {
                     b.Property<int>("Id")
@@ -668,6 +704,25 @@ namespace WebStore.DAL.Migrations
                     b.Navigation("StationaryStore");
                 });
 
+            modelBuilder.Entity("WebStore.Model.DataModels.ChatGroupMember", b =>
+                {
+                    b.HasOne("WebStore.Model.DataModels.ChatGroup", "Group")
+                        .WithMany("Members")
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("WebStore.Model.DataModels.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Group");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("WebStore.Model.DataModels.Order", b =>
                 {
                     b.HasOne("WebStore.Model.DataModels.Customer", "Customer")
@@ -766,6 +821,11 @@ namespace WebStore.DAL.Migrations
             modelBuilder.Entity("WebStore.Model.DataModels.Category", b =>
                 {
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("WebStore.Model.DataModels.ChatGroup", b =>
+                {
+                    b.Navigation("Members");
                 });
 
             modelBuilder.Entity("WebStore.Model.DataModels.Invoice", b =>

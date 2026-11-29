@@ -29,7 +29,11 @@ public sealed class ApiConfigurationTests
         Assert.Contains(schemas["ProductWriteRequest"]!["required"]!.AsArray(), x => x!.GetValue<string>() == "imageBytes");
         Assert.DoesNotContain(schemas["ProductUpdateRequest"]!["required"]!.AsArray(), x => x!.GetValue<string>() == "imageBytes");
         Assert.NotNull(schemas["ProductUpdateRequest"]!["properties"]!["imageBytes"]);
-        Assert.Equal(14, paths.Count);
+        Assert.Equal(15, paths.Count);
+        var chat = paths["/api/chat/recipients"]!["get"]!;
+        Assert.NotNull(chat["security"]![0]!["Bearer"]);
+        Assert.NotNull(chat["responses"]!["401"]);
+        Assert.Null(chat["responses"]!["403"]);
         foreach (var resource in new[] { "Product", "Order", "Invoice", "Store", "Address" })
         {
             var path = "/api/" + resource + "Api";

@@ -162,7 +162,7 @@ Dopisz `/lab3` do adresu wypisanego przez Vite, domyślnie `http://localhost:517
 
 ### Połączenie Vite z serwerem API
 
-Serwer ASP.NET Core uruchom jak wyżej. Vite przekazuje `/api` i `/swagger` do `https://localhost:7080` z weryfikacją TLS. Node może nie korzystać z magazynu zaufania Windows. Wyeksportuj wyłącznie publiczny certyfikat deweloperski do lokalnego pliku i dodaj go do zaufanych certyfikatów proxy:
+Serwer ASP.NET Core uruchom jak wyżej. Vite przekazuje `/api`, `/swagger` i `/chatHub` do `https://localhost:7080` z weryfikacją TLS. Ostatnia ścieżka obsługuje również połączenia WebSocket. Gdy lokalny serwer używa innego portu, ustaw jego adres HTTPS w `WEBSTORE_DEV_BACKEND_URL`. Node może nie korzystać z magazynu zaufania Windows. Wyeksportuj publiczny certyfikat deweloperski do lokalnego pliku i dodaj go do zaufanych certyfikatów proxy:
 
 ```powershell
 $certPath = Join-Path $env:TEMP 'webstore-dev-ca.pem'
@@ -195,9 +195,38 @@ Jawna opcja `DemoData:Enabled=true` przygotowuje kategorię „Lab4 · Wyposaże
 
 W Swaggerze w Development zaloguj się i użyj **Authorize**. Wykonaj POST, GET po nadanym ID, PUT i DELETE dla `/api/AddressApi`. ID klienta uzyskasz z `GET /api/LookupsApi`. Przekaż pola `street`, `buildingNumber`, `apartmentNumber`, `postalCode`, `city`, `country`, `customerId` oraz `stationaryStoreId`, a przy edycji dodaj dodatnie `id` do JSON. Utworzenie zwraca 201, odczyt i edycja 200, a usunięcie wolnego adresu 204. GET po usunięciu daje 404. Usunięcie adresu domyślnego zwraca 409.
 
+## Czat Lab5
+
+Otwórz „Czat” ze strony głównej lub wejdź na `https://localhost:7080/chat`. Zaloguj się aktywnym kontem WebStore. Sesja czatu jest przechowywana w pamięci karty. Odświeżenie strony wymaga zalogowania, a lista wiadomości rozpoczyna się od nowa. Dostarczenie obejmuje tylko aktualnie połączone karty.
+
+### Baza demonstracyjna
+
+W PowerShell ustaw klucz JWT zgodnie z sekcją [JWT i opcjonalne konto lokalne](#jwt-i-opcjonalne-konto-lokalne). Przygotuj trzy różne adresy e-mail oraz trzy hasła spełniające politykę Identity i wczytaj je do środowiska procesu. Uruchom poniższe polecenia w katalogu repozytorium:
+
+```powershell
+$env:ConnectionStrings__WebStore = 'Server=(localdb)\MSSQLLocalDB;Database=WebStoreLab5Demo;Integrated Security=true;TrustServerCertificate=true'
+$env:Bootstrap__Enabled = 'false'
+$env:DemoData__Enabled = 'false'
+foreach ($konto in 'A', 'B', 'C') {
+    Set-Item -Path "Env:Lab5Demo__${konto}__Email" -Value (Read-Host "E-mail konta $konto")
+    Set-Item -Path "Env:Lab5Demo__${konto}__Password" -Value (Read-Host "Hasło konta $konto" -MaskInput)
+}
+dotnet run --project WebStore.Web --launch-profile WebStore -- --Lab5Demo:Enabled=true
+```
+
+Opcja `Lab5Demo:Enabled` stosuje migracje w Development w wydzielonej bazie `WebStoreLab5Demo`. Osobną próbę można przeprowadzić w bazie o nazwie typu `WebStoreLab5Demo_Proba1`. Opcja tworzy Alicję Demo (A), Bartka Demo (B), Celinę Demo (C) oraz grupy „Lab5 · A i B” i „Lab5 · B i C”. Konta służą do pracy w czacie. Kolejne uruchomienie z tymi samymi adresami zachowuje istniejące hasła i członkostwa. Dla zwykłej bazy WebStore migrację `AddChatGroups` stosuje się poleceniem `dotnet ef database update --project WebStore.DAL` po ustawieniu właściwego połączenia.
+
+### Próba w trzech sesjach
+
+1. Otwórz `/chat` w trzech niezależnych kartach i zaloguj A, B i C. A wysyła wpis do wszystkich. Każda karta wyświetla go raz.
+2. A wybiera B w trybie „Osoba”. Wiadomość widzą A i B. W trybie „Grupa” wybierz „Lab5 · A i B”. C nie widzi żadnego z tych wpisów. Dodatkowa karta A lub B także odbiera prywatny wpis.
+3. Zamknij kartę B. Wyślij wiadomość prywatną do B, zaloguj B ponownie i sprawdź pustą listę. Kolejne wpisy do grupy dochodzą do B ponownie. Przy chwilowej utracie sieci monitoruj stan połączenia i sprawdź, czy szkic pozostał w polu.
+4. Użyj Vite z zaufanym certyfikatem i otwórz Chrome DevTools. W **Network** wyszukaj `chatHub`, sprawdź negocjację, połączenie WebSocket i ramki `SendMessage` oraz `ReceiveMessage`. Dla osobnej próby z Long Polling dodaj do polecenia serwera `--Chat:LongPollingOnly=true`. W **Network** zobaczysz po negocjacji żądania wysyłania i pobierania. Opcja działa w Development.
+5. W **Sources** zatrzymaj wykonanie przy wywołaniu `send` w `ChatApp.tsx`. Sprawdź treść, tryb i wybranego adresata. W debuggerze C# ustaw punkt przerwania w `ChatHub.SendMessage` przy wywołaniu `Clients.Users`, aby sprawdzić identyfikator autora i wyliczonych odbiorców. Zapisując wynik używaj treści demonstracyjnych, pomijając tokeny i identyfikatory sesji.
+
 ## Testy
 
-Pełny pakiet obejmuje **123 testy**, w tym 77 jednostkowych i 46 integracyjnych na SQL Server. Obejmuje 83 scenariusze Lab1 i 40 scenariuszy HTTP oraz konfiguracji Lab2. Test zakazujący sekretów w publicznych VM dopuszcza wejściowe hasło logowania oraz wewnętrzne ustawienie klucza JWT. Oddzielne sprawdzenie Swaggera wyklucza ten model konfiguracji ze schematów API. Po kompilacji uruchom testy:
+Pełny pakiet obejmuje **136 testów**, w tym scenariusze SignalR, uwierzytelnianie czatu i migrację grup. Test zakazujący sekretów w publicznych VM dopuszcza wejściowe hasło logowania oraz wewnętrzne ustawienie klucza JWT. Oddzielne sprawdzenie Swaggera wyklucza ten model konfiguracji ze schematów API. Po kompilacji uruchom testy:
 
 ```powershell
 dotnet test WebStore.sln --no-build --no-restore
@@ -223,11 +252,11 @@ Testy SQL sprawdzają ponowne zastosowanie migracji, TPH, daty UTC, precyzję kw
 
 | Projekt | Odpowiedzialność |
 | --- | --- |
-| `WebStore.Model` | 12 encji domenowych; użytkownicy Identity z kluczem `int` |
+| `WebStore.Model` | Encje biznesowe, grupy czatu i użytkownicy Identity z kluczem `int` |
 | `WebStore.DAL` | `ApplicationDbContext`, SQL Server, TPH, ograniczenia i migracje |
 | `WebStore.ViewModels` | Modele wejściowe i wynikowe `Vm` |
 | `WebStore.Services` | Pięć usług domenowych, AccountService, walidacja, mapowanie i transakcje |
-| `WebStore.Web` | Kontrolery, JWT, Swagger, przygotowanie konta, DI i serwowanie React |
+| `WebStore.Web` | Kontrolery, JWT, Swagger, SignalR, dane demonstracyjne, DI i serwowanie React |
 | `WebStore.Tests` | Testy jednostkowe i integracyjne |
 
 Usługi domenowe działają bez HTTP. Rejestruje je `AddWebStoreServices`; wymagają kontekstu EF i są tworzone w zakresie DI. Modele z `Id = null` lub `0` tworzą rekord, dodatnie ID aktualizuje istniejący. Odczyty są uporządkowane po ID i nie śledzą zmian. Zapis w SQL Server używa transakcji `Serializable`; przed sprawdzeniem reguł odłącza niezmienione encje zapamiętane przez kontekst, dzięki czemu zapytania wczytują bieżący stan bazy. Reguły domenowe opisano w P04–P09 sprintu-01, kontrakt HTTP w P01–P06 sprintu-02. `AddWebStoreApi` rejestruje warstwę HTTP, AccountService i ustawienia JWT.

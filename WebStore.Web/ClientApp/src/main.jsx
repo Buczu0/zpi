@@ -4,6 +4,7 @@ import './styles.css'
 import { LabApp } from './lab3/LabApp'
 
 const Lab4App = lazy(() => import('./lab4/Lab4App'))
+const ChatApp = lazy(() => import('./chat/ChatApp'))
 
 function App() {
   return (
@@ -16,6 +17,7 @@ function App() {
         <nav className="home-links" aria-label="WebStore">
           <a className="label lab-entry" href="/lab3">Ćwiczenia Lab3</a>
           <a className="label lab-entry" href="/lab4">Panel Lab4</a>
+          <a className="label lab-entry" href="/chat">Czat</a>
         </nav>
       </header>
       <main>
@@ -45,5 +47,8 @@ let page = <App />
 if (path === '/lab3') page = <LabApp />
 if (path === '/lab4' || path.startsWith('/lab4/')) {
   page = <Suspense fallback={<p role="status">Wczytywanie panelu…</p>}><Lab4App /></Suspense>
+}
+if (path === '/chat') {
+  page = <Suspense fallback={<p role="status">Wczytywanie czatu…</p>}><ChatApp /></Suspense>
 }
 createRoot(document.getElementById('root')).render(<React.StrictMode>{page}</React.StrictMode>)

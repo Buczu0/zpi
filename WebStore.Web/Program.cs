@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.EntityFrameworkCore;
 using WebStore.DAL.EF;
 using WebStore.Model.DataModels;
 using WebStore.Services.Configuration;
 using Microsoft.Extensions.Options;
 using WebStore.ViewModels.VM;
+using WebStore.Web.Chat;
 using WebStore.Web.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,6 +21,11 @@ builder.Services.AddWebStoreApi(builder.Configuration);
 
 var app = builder.Build();
 _ = app.Services.GetRequiredService<IOptions<JwtOptionsVm>>().Value;
+if (app.Configuration.GetValue<bool>("Lab5Demo:Enabled"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await ChatDemoData.SeedAsync(scope.ServiceProvider, app.Configuration, app.Environment);
+}
 await using (var scope = app.Services.CreateAsyncScope())
     await scope.ServiceProvider.GetRequiredService<BootstrapAccount>().RunAsync();
 if (!app.Environment.IsDevelopment()) app.UseHsts();
@@ -33,6 +40,7 @@ if (app.Configuration.GetValue<bool>("DemoData:Enabled"))
 app.UseHttpsRedirection();
 app.UseDefaultFiles();
 app.UseStaticFiles();
+app.UseWebSockets();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -42,9 +50,16 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(options => options.SwaggerEndpoint("/swagger/v1/swagger.json", "WebStore API v1"));
 }
 app.MapControllers();
+app.MapHub<ChatHub>(ChatHub.Path, options =>
+{
+    options.CloseOnAuthenticationExpiration = true;
+    if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Chat:LongPollingOnly"))
+        options.Transports = HttpTransportType.LongPolling;
+});
 app.MapFallback(async context =>
 {
-    if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/swagger"))
+    if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/swagger")
+        || context.Request.Path.StartsWithSegments(ChatHub.Path))
     {
         context.Response.StatusCode = 404;
         return;

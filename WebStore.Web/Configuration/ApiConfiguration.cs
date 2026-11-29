@@ -1,6 +1,7 @@
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -9,6 +10,7 @@ using WebStore.Services.ConcreteServices;
 using WebStore.Services.Interfaces;
 using WebStore.ViewModels.VM;
 using WebStore.Web.Api;
+using WebStore.Web.Chat;
 
 namespace WebStore.Web.Configuration;
 
@@ -30,6 +32,29 @@ public static class ApiConfiguration
                 var jwt = settings.Value;
                 options.MapInboundClaims = false;
                 options.IncludeErrorDetails = false;
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        var request = context.Request;
+                        // Przeglądarkowe WebSocket i EventSource nie ustawiają nagłówka Authorization.
+                        if (request.Path == ChatHub.Path
+                            && (context.HttpContext.WebSockets.IsWebSocketRequest || (HttpMethods.IsGet(request.Method)
+                                && request.Headers.Accept.Any(value => value?.Contains("text/event-stream", StringComparison.OrdinalIgnoreCase) == true)))
+                            && !request.Headers.ContainsKey("Authorization")
+                            && request.Query.TryGetValue("access_token", out var token) && token.Count == 1)
+                            context.Token = token[0];
+                        return Task.CompletedTask;
+                    },
+                    OnTokenValidated = async context =>
+                    {
+                        if (!context.Request.Path.StartsWithSegments(ChatHub.Path)) return;
+                        var audience = context.HttpContext.RequestServices.GetRequiredService<ChatAudience>();
+                        var account = await audience.FindPersonAsync(ChatUserIdProvider.ReadId(context.Principal),
+                            context.HttpContext.RequestAborted);
+                        if (account is null) context.Fail("Konto czatu jest niedostępne.");
+                    }
+                };
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true, ValidIssuer = jwt.Issuer,
@@ -45,6 +70,9 @@ public static class ApiConfiguration
                 };
             });
         services.AddAuthorization();
+        services.AddScoped<ChatAudience>();
+        services.AddSingleton<IUserIdProvider, ChatUserIdProvider>();
+        services.AddSignalR();
         services.AddControllers(options => options.Filters.Add<ApiExceptionFilter>())
             .AddNewtonsoftJson(options => options.SerializerSettings.ReferenceLoopHandling = ReferenceLoopHandling.Ignore)
             .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = context =>
