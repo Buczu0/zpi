@@ -6,10 +6,10 @@
 | --- | --- |
 | Sprint | `sprint-05` / Lab5 |
 | Data analizy | 2026-11-29, Europe/Warsaw |
-| Etap | `RECENZJA` |
-| Aktywna rola | Recenzent |
+| Etap | `ZAKONCZONY` |
+| Wynik recenzji | `ZGODNE` |
 | Wersja user stories | `US1`, zaakceptowana |
-| Wersja kodu | `K2`, zaakceptowana |
+| Wersja kodu | `K2`, zaakceptowana i opublikowana |
 | Źródło lokalne | `../Laboratorium/ZPI_N_Lab5.pdf` względem katalogu głównego repozytorium, 12 stron |
 | SHA-256 | `421eb4a24e9b7279117250182201ac97ba9a46f6690232c6e0d917825ef221bf` |
 | Podstawa | `main`, commit `843f933ff5f11727380107a064957000d09c4cea` po zamknięciu Lab4 |
@@ -37,7 +37,7 @@ Decyzje otrzymano 2026-11-29 w strefie Europe/Warsaw.
 
 ## Otwarte pytania i blokady
 
-Pozostało potwierdzenie publikacji K2 na `origin/main`.
+Brak.
 
 ## Akceptacja user stories
 
@@ -360,7 +360,7 @@ Commit bazowy `843f933ff5f11727380107a064957000d09c4cea`. Dostawa jest w katalog
 
 2026-11-29, Europe/Warsaw. Recenzent sprawdził zaakceptowane US1 i K2. Zgodne były 26/26 skrótów plików oraz SHA-256 lokalnego PDF. Dwie zmiany względem K1 obejmują cykl życia sesji i połączenia w przeglądarce.
 
-**K2 spełnia 32 kryteria techniczne US1. Usterka S05-K1-U01 została zamknięta.** Pozostała weryfikacja oddania na `origin/main`.
+**Wynik `ZGODNE`.** K2 spełnia wszystkie 33 kryteria US1. Usterka S05-K1-U01 została zamknięta, a zdalna gałąź potwierdziła oddanie.
 
 ### Wykonane sprawdzenia
 
@@ -406,7 +406,7 @@ Commit bazowy `843f933ff5f11727380107a064957000d09c4cea`. Dostawa jest w katalog
 | S05-US-009-KA-03 | `SPEŁNIONE` | README i wyniki prób opisują kroki, transporty, miejsca zatrzymania i zaobserwowaną dostawę przy użyciu danych demonstracyjnych. |
 | S05-US-010-KA-01 | `SPEŁNIONE` | README opisuje uruchomienie i migrację. Build, TypeScript i 136 testów przeszły. |
 | S05-US-010-KA-02 | `SPEŁNIONE` | Niezależna regresja pokryła trzy rodzaje dostawy w obu transportach, izolację, odrzucane żądania i utratę połączenia. |
-| S05-US-010-KA-03 | `NIEZWERYFIKOWANE` | Lokalny PDF i jego SHA-256 są zgodne. Pozostało potwierdzenie oddania K2 na `origin/main`. |
+| S05-US-010-KA-03 | `SPEŁNIONE` | `git ls-remote origin refs/heads/main` potwierdziło commit `2efe767cd7bb6b98204a71898691e5dbd8a0cbe6` z 26 zweryfikowanymi plikami dostawy i raportem sprintu. Oryginał PDF ma zgodną lokalizację oraz SHA-256 i pozostaje w folderze Laboratorium. |
 
 ### Ponowne sprawdzenie S05-K1-U01
 
@@ -414,4 +414,4 @@ Przy Long Polling konto B miało dwie aktywne karty. Pierwsza przeszła z rozmow
 
 ## Stan przekazania
 
-Zaakceptowana K2 przeszła ponowną recenzję techniczną. Pozostała publikacja i weryfikacja na `origin/main`.
+Sprint-05 zakończono po ponownej recenzji i publikacji K2 na `origin/main`. [Commit dostawy K2](https://github.com/Buczu0/zpi/commit/2efe767cd7bb6b98204a71898691e5dbd8a0cbe6).
