@@ -5,11 +5,13 @@
 | Pole | Wartość |
 | --- | --- |
 | Sprint | `sprint-06`, końcowa integracja po Lab1–Lab5 |
-| Etap | `RECENZJA` |
-| Aktywna rola | Recenzent |
+| Etap | `ZAKONCZONY` |
+| Aktywna rola | Brak |
 | Wersja user stories | `US1`, zaakceptowana wraz z doprecyzowaniami |
-| Wersja kodu | `K2`, zaakceptowana 2026-12-01 do ponownej recenzji |
+| Wersja kodu | `K2`, zaakceptowana i opublikowana 2026-12-01 |
 | Wynik recenzji K1 | `WYMAGA_POPRAWEK` |
+| Wynik ponownej recenzji K2 | `ZGODNE` |
+| Commit dostawy K2 | `dcf5b75f4d4cbd6eb2fac6cf3af27bafee71feef` |
 | Źródło | Polecenie lidera o połączeniu funkcji i ujednoliceniu wyglądu. Nowy PDF nie jest przewidziany. |
 | Podstawa | `main`, commit `4523e373632fb7343269f6097e5f781cd9d2aee1` po zamknięciu Lab5 |
 
@@ -54,7 +56,7 @@ Decyzje otrzymano 2026-11-29, Europe/Warsaw.
 
 ## Otwarte pytania i blokady
 
-Brak otwartych pytań zakresowych i usterek po ponownej recenzji funkcjonalnej K2. Pozostało potwierdzenie publikacji na `origin/main`.
+Brak otwartych pytań zakresowych, usterek i blokad.
 
 ## Akceptacja user stories
 
@@ -527,4 +529,8 @@ W Chrome założono konto z innym adresem testowym z apostrofem, zalogowano je p
 | S06-US-010-KA-03 | `SPEŁNIONE` | Uruchomienie wykorzystało udokumentowane ustawienia środowiska. README uzupełniono o odzyskanie zamówienia. |
 | S06-US-011-KA-01 | `SPEŁNIONE` | Pełna ścieżka dostawy z K1 pozostaje aktualna dla panelu i katalogu. Powtórzono zakup, widoczność w historii, wysyłkę, wystawienie faktury i wspólne logowanie w czacie. |
 | S06-US-011-KA-02 | `SPEŁNIONE` | Kompilacja, TypeScript i 141 testów przeszły. W Chrome sprawdzono zakupy przy 360 i 1440 px, panel, zakup po utracie odpowiedzi i Long Polling „Wstecz”. |
-| S06-US-011-KA-03 | `NIEZWERYFIKOWANE` | Funkcjonalne i techniczne sprawdzenia K2 zakończone. Trwa przekazanie zaakceptowanej dostawy na `origin/main`. |
+| S06-US-011-KA-03 | `SPEŁNIONE` | `git ls-remote origin refs/heads/main` potwierdziło publikację commita `dcf5b75f4d4cbd6eb2fac6cf3af27bafee71feef` z zaakceptowanym kodem, README oraz raportem sprintu. |
+
+### Decyzja i stan przekazania
+
+`ZGODNE`. Potwierdzono wszystkie 43 kryteria US1 i zamknięto obie usterki K1. Sprint-06 zakończono po niezależnej ponownej recenzji i publikacji na `origin/main`. [Commit dostawy K2](https://github.com/Buczu0/zpi/commit/dcf5b75f4d4cbd6eb2fac6cf3af27bafee71feef).
