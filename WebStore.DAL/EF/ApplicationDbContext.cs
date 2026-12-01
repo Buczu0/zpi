@@ -66,9 +66,25 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             t.HasCheckConstraint("CK_Orders_TotalAmount", "[TotalAmount] >= 0");
             t.HasCheckConstraint("CK_Orders_DeliveryDate", "[DeliveryDate] >= [OrderDate]");
             t.HasCheckConstraint("CK_Orders_TrackingNumber", "[TrackingNumber] >= 0");
+            t.HasCheckConstraint("CK_Orders_Status", "[Status] IS NULL OR [Status] BETWEEN 1 AND 4");
+            t.HasCheckConstraint("CK_Orders_CheckoutStatus", "[CheckoutKey] IS NULL OR [Status] IS NOT NULL");
         });
         b.Entity<Order>().Property(x => x.InvoiceId).IsConcurrencyToken();
         b.Entity<Order>().Property(x => x.TotalAmount).IsConcurrencyToken();
+        b.Entity<Order>().Property(x => x.Status).IsConcurrencyToken();
+        b.Entity<Order>().HasIndex(x => new { x.CustomerId, x.CheckoutKey }).IsUnique()
+            .HasFilter("[CheckoutKey] IS NOT NULL");
+        b.Entity<Order>().OwnsOne(x => x.Delivery, address =>
+        {
+            address.Property(x => x.Street).HasMaxLength(120);
+            address.Property(x => x.BuildingNumber).HasMaxLength(20);
+            address.Property(x => x.ApartmentNumber).HasMaxLength(20);
+            address.Property(x => x.PostalCode).HasMaxLength(6);
+            address.Property(x => x.City).HasMaxLength(100);
+            address.Property(x => x.DeliveryMethod).HasMaxLength(20);
+            address.Property(x => x.PaymentMethod).HasMaxLength(20);
+        });
+        b.Entity<ProductStock>().Property(x => x.Quantity).IsConcurrencyToken();
         b.Entity<OrderProduct>().HasKey(x => new { x.OrderId, x.ProductId });
         b.Entity<OrderProduct>().HasOne(x => x.Order).WithMany(x => x.OrderProducts).HasForeignKey(x => x.OrderId);
         b.Entity<OrderProduct>().HasOne(x => x.Product).WithMany(x => x.OrderProducts).HasForeignKey(x => x.ProductId);

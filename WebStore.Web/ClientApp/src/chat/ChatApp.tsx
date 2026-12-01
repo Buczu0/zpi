@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { flushSync } from 'react-dom'
-import { expiredNotice, useChatConnection } from './useChatConnection'
+import { useSession } from '../app/session'
+import { useChatConnection } from './useChatConnection'
 import type { ChatSession, Mode, Person } from './useChatConnection'
 import './chat.css'
 
@@ -17,59 +17,7 @@ function personLabel(person: Person) {
   return `${person.firstName} ${person.lastName} (#${person.id})`
 }
 
-function ChatLogin({ onLogin, notice }: { onLogin: (session: ChatSession) => void; notice: string }) {
-  const [error, setError] = useState('')
-  const [pending, setPending] = useState(false)
-
-  async function login(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (pending) return
-    setPending(true)
-    setError('')
-    const request = new AbortController()
-    const cancel = () => request.abort()
-    window.addEventListener('pagehide', cancel, { once: true })
-    try {
-      const form = new FormData(event.currentTarget)
-      const response = await fetch('/api/AccountApi/Login', {
-        method: 'POST', body: form, credentials: 'omit', cache: 'no-store', signal: request.signal,
-      })
-      if (!response.ok) {
-        setError(response.status === 401 ? 'Niepoprawny e-mail lub hasło.'
-          : response.status === 400 ? 'Sprawdź format e-maila i hasła.' : 'Nie udało się zalogować. Spróbuj ponownie.')
-        return
-      }
-      const result = await response.json()
-      if (request.signal.aborted) return
-      const expires = Date.parse(result.expires_in)
-      if (typeof result.access_token !== 'string' || !result.access_token || !Number.isFinite(expires) || expires <= Date.now()) {
-        setError('Serwer nie zwrócił ważnej sesji.')
-        return
-      }
-      onLogin({ token: result.access_token, expires })
-    } catch {
-      if (!request.signal.aborted) setError('Brak połączenia z serwerem. Spróbuj ponownie.')
-    } finally {
-      window.removeEventListener('pagehide', cancel)
-      setPending(false)
-    }
-  }
-
-  return (
-    <section className="chat-login chat-card" aria-labelledby="chat-login-title">
-      <h2 id="chat-login-title">Logowanie do czatu</h2>
-      {notice && <p role="status">{notice}</p>}
-      <form onSubmit={login}>
-        <label>E-mail<input name="Login" type="email" autoComplete="username" maxLength={50} required /></label>
-        <label>Hasło<input name="Password" type="password" autoComplete="current-password" maxLength={100} required /></label>
-        {error && <p className="chat-error" role="alert">{error}</p>}
-        <button className="chat-primary" disabled={pending}>{pending ? 'Logowanie…' : 'Zaloguj się'}</button>
-      </form>
-    </section>
-  )
-}
-
-function Conversation({ session, onExpired, onLogout }: { session: ChatSession; onExpired: () => void; onLogout: () => void }) {
+function Conversation({ session, onExpired }: { session: ChatSession; onExpired: () => void }) {
   const { status, messages, directory, directoryError, send, reconnect } = useChatConnection(session, onExpired)
   const [mode, setMode] = useState<Mode>('all')
   const [target, setTarget] = useState('')
@@ -117,7 +65,6 @@ function Conversation({ session, onExpired, onLogout }: { session: ChatSession; 
         </div>
         <div className="chat-account">
           {directory && <span>{personLabel(directory.me)}</span>}
-          <button type="button" onClick={onLogout}>Wyloguj się</button>
         </div>
       </header>
       {directoryError && <p className="chat-error chat-connection-note" role="alert">{directoryError}</p>}
@@ -173,31 +120,10 @@ function Conversation({ session, onExpired, onLogout }: { session: ChatSession; 
 }
 
 export default function ChatApp() {
-  const [session, setSession] = useState<ChatSession | null>(null)
-  const [notice, setNotice] = useState('')
-  const expire = useCallback(() => {
-    setSession(null)
-    setNotice(expiredNotice)
-  }, [])
-  const logout = useCallback(() => {
-    setSession(null)
-    setNotice('')
-  }, [])
-
-  useEffect(() => {
-    // Widok logowania musi być gotowy przed zamrożeniem dokumentu w pamięci historii.
-    const leave = () => flushSync(logout)
-    window.addEventListener('pagehide', leave)
-    return () => window.removeEventListener('pagehide', leave)
-  }, [logout])
-
-  return (
-    <main className="chat-page">
-      <nav className="chat-nav" aria-label="WebStore"><a href="/">WebStore<span>.</span></a></nav>
-      <h1>Czat WebStore</h1>
-      {session
-        ? <Conversation session={session} onExpired={expire} onLogout={logout} />
-        : <ChatLogin onLogin={setSession} notice={notice} />}
-    </main>
-  )
+  const { session, expire } = useSession()
+  const onExpired = useCallback(() => { if (session) expire(session) }, [session, expire])
+  return <main className="chat-page">
+    <h1>Czat WebStore</h1>
+    {session && <Conversation session={session} onExpired={onExpired} />}
+  </main>
 }

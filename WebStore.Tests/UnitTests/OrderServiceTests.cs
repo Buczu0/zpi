@@ -7,15 +7,18 @@ public sealed class OrderServiceTests : IDisposable
 {
     private readonly TestEnvironment env = new();
 
+    public OrderServiceTests() => env.Products.SetStock(2, 10);
+
     [Fact]
-    public void Create_calculates_snapshot_and_does_not_change_stock()
+    public void Create_calculates_snapshot_and_reserves_stock()
     {
         var order = env.Orders.AddOrUpdateOrder(TestEnvironment.Order());
         Assert.Equal(25m, order.TotalAmount);
         Assert.Equal(TestEnvironment.Now, order.OrderDate);
         Assert.Equal(DateTimeKind.Utc, order.OrderDate.Kind);
         Assert.Equal(new[] { 10m, 5m }, order.Items.Select(x => x.UnitPrice));
-        Assert.Equal(5, env.InNewContext(db => db.ProductStocks.Sum(x => x.Quantity)));
+        Assert.Equal("Placed", order.Status);
+        Assert.Equal(12, env.InNewContext(db => db.ProductStocks.Sum(x => x.Quantity)));
         var product = TestEnvironment.Product(1);
         product.Price = 20m;
         env.Products.AddOrUpdateProduct(product);
@@ -105,6 +108,7 @@ public sealed class OrderServiceTests : IDisposable
     public void Invoiced_order_cannot_be_edited()
     {
         var order = env.Orders.AddOrUpdateOrder(TestEnvironment.Order());
+        env.ShipOrder(order.Id);
         env.Invoices.AddOrUpdateInvoice(TestEnvironment.Invoice(order.Id));
         Assert.Throws<InvalidOperationException>(() => env.Orders.AddOrUpdateOrder(TestEnvironment.Order(order.Id)));
         Assert.Equal(25m, env.Orders.GetOrder(x => x.Id == order.Id)!.TotalAmount);

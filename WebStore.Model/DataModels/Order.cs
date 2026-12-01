@@ -9,6 +9,9 @@ public class Order
     public DateTime DeliveryDate { get; set; }
     public decimal TotalAmount { get; set; }
     public long TrackingNumber { get; set; }
+    public OrderStatus? Status { get; set; }
+    public Guid? CheckoutKey { get; set; }
+    public OrderDelivery? Delivery { get; set; }
     public int? InvoiceId { get; set; }
     public Invoice? Invoice { get; set; }
     public ICollection<OrderProduct> OrderProducts { get; set; } = new List<OrderProduct>();

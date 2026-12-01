@@ -39,6 +39,11 @@ public sealed class ProductApiController(ILogger<ProductApiController> logger, I
         return Ok(result);
     }
 
+    [HttpPut("{id:int}/stock")]
+    [ProducesResponseType(typeof(ProductVm), 200)]
+    public ActionResult<ProductVm> Stock([Range(1, int.MaxValue)] int id, StockRequest request)
+        => Ok(service.SetStock(id, request.Quantity));
+
     [HttpDelete("{id:int}")]
     [ProducesResponseType(204)]
     public IActionResult Delete([Range(1, int.MaxValue)] int id)
@@ -46,4 +51,11 @@ public sealed class ProductApiController(ILogger<ProductApiController> logger, I
         service.DeleteProduct(id);
         return NoContent();
     }
+}
+
+public sealed class StockRequest
+{
+    [Newtonsoft.Json.JsonRequired]
+    [Range(0, int.MaxValue)]
+    public int Quantity { get; set; }
 }

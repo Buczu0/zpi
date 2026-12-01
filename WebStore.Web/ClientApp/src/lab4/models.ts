@@ -1,3 +1,5 @@
+import type { OrderStatus } from '../shop/data'
+
 export type Identified = { id: number }
 export type Option = Identified & { label: string }
 export type Lookups = { categories: Option[]; suppliers: Option[]; customers: Option[] }
@@ -14,7 +16,10 @@ export type Product = Identified & {
 export type Order = Identified & {
   customerId: number; orderDate: string; deliveryDate: string; trackingNumber: string
   totalAmount: string; invoiceId: number | null
-  items: { productId: number; quantity: number; unitPrice: string }[]
+  status: OrderStatus | null
+  delivery: Pick<Address, 'street' | 'buildingNumber' | 'apartmentNumber' | 'postalCode' | 'city'>
+    & { deliveryMethod: string; paymentMethod: string } | null
+  items: { productId: number; productName: string | null; quantity: number; unitPrice: string }[]
 }
 export type Invoice = Identified & {
   number: string; issueDate: string; totalAmount: string; orderIds: number[]; isArchived: boolean

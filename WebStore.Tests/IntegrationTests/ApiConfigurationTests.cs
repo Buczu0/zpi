@@ -29,7 +29,12 @@ public sealed class ApiConfigurationTests
         Assert.Contains(schemas["ProductWriteRequest"]!["required"]!.AsArray(), x => x!.GetValue<string>() == "imageBytes");
         Assert.DoesNotContain(schemas["ProductUpdateRequest"]!["required"]!.AsArray(), x => x!.GetValue<string>() == "imageBytes");
         Assert.NotNull(schemas["ProductUpdateRequest"]!["properties"]!["imageBytes"]);
-        Assert.Equal(15, paths.Count);
+        Assert.Equal(26, paths.Count);
+        Assert.Null(paths["/api/catalog"]!["get"]!["security"]);
+        Assert.Null(paths["/api/AccountApi/Register"]!["post"]!["security"]);
+        Assert.NotNull(paths["/api/shop/orders"]!["post"]!["security"]![0]!["Bearer"]);
+        Assert.NotNull(paths["/api/shop/orders/checkout/{key}"]!["get"]!["security"]![0]!["Bearer"]);
+        Assert.NotNull(paths["/api/OrderApi/{id}/status"]!["put"]!["responses"]!["403"]);
         var chat = paths["/api/chat/recipients"]!["get"]!;
         Assert.NotNull(chat["security"]![0]!["Bearer"]);
         Assert.NotNull(chat["responses"]!["401"]);

@@ -122,6 +122,31 @@ public sealed class TestEnvironment : IDisposable
         Items = [new() { ProductId = 1, Quantity = 2 }, new() { ProductId = 2, Quantity = 1 }]
     };
 
+    public OrderVm LegacyOrder(AddOrUpdateOrderVm? model = null) => InNewContext(db =>
+    {
+        model ??= Order();
+        var prices = db.Products.ToDictionary(product => product.Id, product => product.Price);
+        var order = new Order
+        {
+            CustomerId = model.CustomerId, OrderDate = Now, DeliveryDate = model.DeliveryDate,
+            TrackingNumber = model.TrackingNumber,
+            TotalAmount = model.Items.Sum(item => item.Quantity * prices[item.ProductId]),
+            OrderProducts = model.Items.Select(item => new OrderProduct
+            {
+                ProductId = item.ProductId, Quantity = item.Quantity, UnitPrice = prices[item.ProductId]
+            }).ToList()
+        };
+        db.Orders.Add(order);
+        db.SaveChanges();
+        return Orders.GetOrder(saved => saved.Id == order.Id)!;
+    });
+
+    public void ShipOrder(int id)
+    {
+        Orders.ChangeStatus(id, OrderStatus.Processing);
+        Orders.ChangeStatus(id, OrderStatus.Shipped);
+    }
+
     public static AddOrUpdateInvoiceVm Invoice(params int[] ids) => new()
     {
         Number = " fv/01 ", IssueDate = Now.AddDays(1), OrderIds = ids.ToList()

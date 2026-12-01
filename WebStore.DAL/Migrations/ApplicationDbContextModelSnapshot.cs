@@ -317,6 +317,9 @@ namespace WebStore.DAL.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<Guid?>("CheckoutKey")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("CustomerId")
                         .HasColumnType("int");
 
@@ -330,6 +333,10 @@ namespace WebStore.DAL.Migrations
                     b.Property<DateTime>("OrderDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("Status")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
                     b.Property<decimal>("TotalAmount")
                         .IsConcurrencyToken()
                         .HasPrecision(18, 2)
@@ -340,13 +347,19 @@ namespace WebStore.DAL.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CustomerId");
-
                     b.HasIndex("InvoiceId");
+
+                    b.HasIndex("CustomerId", "CheckoutKey")
+                        .IsUnique()
+                        .HasFilter("[CheckoutKey] IS NOT NULL");
 
                     b.ToTable("Orders", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Orders_CheckoutStatus", "[CheckoutKey] IS NULL OR [Status] IS NOT NULL");
+
                             t.HasCheckConstraint("CK_Orders_DeliveryDate", "[DeliveryDate] >= [OrderDate]");
+
+                            t.HasCheckConstraint("CK_Orders_Status", "[Status] IS NULL OR [Status] BETWEEN 1 AND 4");
 
                             t.HasCheckConstraint("CK_Orders_TotalAmount", "[TotalAmount] >= 0");
 
@@ -361,6 +374,9 @@ namespace WebStore.DAL.Migrations
 
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
+
+                    b.Property<string>("ProductName")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
@@ -446,6 +462,7 @@ namespace WebStore.DAL.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("Quantity")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -736,7 +753,56 @@ namespace WebStore.DAL.Migrations
                         .HasForeignKey("InvoiceId")
                         .OnDelete(DeleteBehavior.NoAction);
 
+                    b.OwnsOne("WebStore.Model.DataModels.OrderDelivery", "Delivery", b1 =>
+                        {
+                            b1.Property<int>("OrderId")
+                                .HasColumnType("int");
+
+                            b1.Property<string>("ApartmentNumber")
+                                .HasMaxLength(20)
+                                .HasColumnType("nvarchar(20)");
+
+                            b1.Property<string>("BuildingNumber")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("nvarchar(20)");
+
+                            b1.Property<string>("City")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("nvarchar(100)");
+
+                            b1.Property<string>("DeliveryMethod")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("nvarchar(20)");
+
+                            b1.Property<string>("PaymentMethod")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("nvarchar(20)");
+
+                            b1.Property<string>("PostalCode")
+                                .IsRequired()
+                                .HasMaxLength(6)
+                                .HasColumnType("nvarchar(6)");
+
+                            b1.Property<string>("Street")
+                                .IsRequired()
+                                .HasMaxLength(120)
+                                .HasColumnType("nvarchar(120)");
+
+                            b1.HasKey("OrderId");
+
+                            b1.ToTable("Orders");
+
+                            b1.WithOwner()
+                                .HasForeignKey("OrderId");
+                        });
+
                     b.Navigation("Customer");
+
+                    b.Navigation("Delivery");
 
                     b.Navigation("Invoice");
                 });

@@ -73,7 +73,7 @@ public sealed class Lab4ApiTests
         host.Start();
         await host.SeedAccountsAsync();
         await host.AuthorizeAsync();
-        var order = host.Data.Orders.AddOrUpdateOrder(TestEnvironment.Order());
+        var order = host.Data.LegacyOrder();
         var path = "/api/OrderApi/" + order.Id;
 
         using var deleted = await host.Client.DeleteAsync(path);
@@ -91,7 +91,7 @@ public sealed class Lab4ApiTests
         host.Start();
         await host.SeedAccountsAsync();
         await host.AuthorizeAsync();
-        var order = host.Data.Orders.AddOrUpdateOrder(TestEnvironment.Order());
+        var order = host.Data.LegacyOrder();
         var model = TestEnvironment.Invoice(order.Id);
         var invoice = host.Data.Invoices.AddOrUpdateInvoice(model);
         var path = "/api/InvoiceApi/" + invoice.Id;
@@ -116,7 +116,7 @@ public sealed class Lab4ApiTests
         model.Number = "FV/EDYCJA";
         using var update = await host.Client.PutAsJsonAsync("/api/InvoiceApi", model);
         Assert.Equal(HttpStatusCode.Conflict, update.StatusCode);
-        var freeOrder = host.Data.Orders.AddOrUpdateOrder(TestEnvironment.Order());
+        var freeOrder = host.Data.LegacyOrder();
         using var sameNumber = await host.Client.PostAsJsonAsync("/api/InvoiceApi", TestEnvironment.Invoice(freeOrder.Id));
         Assert.Equal(HttpStatusCode.Conflict, sameNumber.StatusCode);
         using var stillBilled = await host.Client.DeleteAsync("/api/OrderApi/" + order.Id);

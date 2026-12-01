@@ -15,7 +15,10 @@ public class MainProfile : Profile
         CreateMap<AddOrUpdateAddressVm, Address>(MemberList.None).ForMember(x => x.Id, o => o.Ignore());
         CreateMap<Product, ProductVm>().ForMember(x => x.Quantity, o => o.MapFrom(x => x.Stocks.Sum(s => s.Quantity)));
         CreateMap<OrderProduct, OrderProductVm>();
-        CreateMap<Order, OrderVm>().ForMember(x => x.Items, o => o.MapFrom(x => x.OrderProducts.OrderBy(p => p.ProductId)));
+        CreateMap<OrderDelivery, OrderDeliveryVm>();
+        CreateMap<Order, OrderVm>()
+            .ForMember(x => x.Status, o => o.MapFrom(x => x.Status.HasValue ? x.Status.Value.ToString() : null))
+            .ForMember(x => x.Items, o => o.MapFrom(x => x.OrderProducts.OrderBy(p => p.ProductId)));
         CreateMap<Invoice, InvoiceVm>().ForMember(x => x.OrderIds, o => o.MapFrom(x => x.Orders.OrderBy(p => p.Id).Select(p => p.Id)));
         CreateMap<Address, AddressVm>();
         CreateMap<StationaryStore, StoreVm>()

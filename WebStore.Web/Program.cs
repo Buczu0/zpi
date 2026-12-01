@@ -21,6 +21,11 @@ builder.Services.AddWebStoreApi(builder.Configuration);
 
 var app = builder.Build();
 _ = app.Services.GetRequiredService<IOptions<JwtOptionsVm>>().Value;
+if (app.Configuration.GetValue<bool>("ShopDemo:Enabled"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await ShopDemoData.SeedAsync(scope.ServiceProvider, app.Configuration, app.Environment);
+}
 if (app.Configuration.GetValue<bool>("Lab5Demo:Enabled"))
 {
     await using var scope = app.Services.CreateAsyncScope();

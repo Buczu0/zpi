@@ -1,8 +1,10 @@
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Alert, Button, Chip, LinearProgress, Stack, Typography } from '@mui/material'
+import { Alert, Button, Chip, LinearProgress, Stack, TextField, Typography } from '@mui/material'
 import type { GridColDef } from '@mui/x-data-grid'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { pln, statusLabels } from '../shop/data'
+import type { OrderStatus } from '../shop/data'
 import { errorText, useLoad, useSession } from './api'
 import type { ApiRequest } from './api'
 import { AddressForm, InvoiceForm, OrderForm, ProductForm, StoreForm } from './forms'
@@ -23,7 +25,7 @@ function Progress() {
   return <div role="status" className="l4-progress"><LinearProgress /><span>Wczytywanie danych…</span></div>
 }
 
-function addressLine(address: Address) {
+function addressLine(address: Pick<Address, 'street' | 'buildingNumber' | 'apartmentNumber'>) {
   return address.street + ' ' + address.buildingNumber + (address.apartmentNumber ? '/' + address.apartmentNumber : '')
 }
 
@@ -98,7 +100,7 @@ function table(resource: Resource, records: BusinessRecord[], lookups: Lookups, 
         rows: (records as Order[]).map(row => ({
           id: row.id, customer: labelOf(lookups.customers, row.customerId), orderDate: row.orderDate,
           deliveryDate: row.deliveryDate, trackingNumber: row.trackingNumber, totalAmount: row.totalAmount,
-          invoiceId: row.invoiceId,
+          invoiceId: row.invoiceId, status: row.status, orderStatus: row.status ? statusLabels[row.status] : 'Wcześniejsze',
         })),
         columns: [
           idColumn, { field: 'customer', headerName: 'Klient', minWidth: 125, flex: 1 },
@@ -108,7 +110,8 @@ function table(resource: Resource, records: BusinessRecord[], lookups: Lookups, 
             const right = BigInt(b)
             return left < right ? -1 : left > right ? 1 : 0
           } },
-          moneyColumn('totalAmount', 'Kwota'), numberColumn('invoiceId', 'Faktura', 96),
+          moneyColumn('totalAmount', 'Kwota'), { field: 'orderStatus', headerName: 'Status', width: 132 },
+          numberColumn('invoiceId', 'Faktura', 96),
         ],
       }
     case 'faktury':
@@ -146,13 +149,16 @@ export function ListPage({ resource }: { resource: Resource }) {
     field: 'actions', headerName: 'Akcje', width: 255, sortable: false, filterable: false,
     disableColumnMenu: true,
     renderCell: ({ row, hasFocus }) => {
-      const editable = resource !== 'zamowienia' || !row.invoiceId
+      const editable = resource !== 'zamowienia' || (!row.invoiceId && row.status !== 'Shipped' && row.status !== 'Cancelled')
+      const deletable = editable && (resource !== 'zamowienia' || !row.status)
       const detail = resource === 'zamowienia' || resource === 'faktury' || resource === 'sklepy'
       const tabIndex = hasFocus ? 0 : -1
       return <Stack direction="row" className="l4-grid-actions">
         {detail && <Button size="small" component={Link} to={path + '/' + row.id} tabIndex={tabIndex} aria-label={'Podgląd #' + row.id}>Podgląd</Button>}
+        {resource === 'produkty' && <Button size="small" component={Link} to={path + '/' + row.id + '/stan'}
+          tabIndex={tabIndex} aria-label={'Stan produktu #' + row.id}>Stan</Button>}
         {editable && <Button size="small" component={Link} to={path + '/' + row.id + '/edycja'} tabIndex={tabIndex} aria-label={'Edytuj #' + row.id}>Edytuj</Button>}
-        {editable && <Button size="small" color="error" component={Link} to={path + '/' + row.id + '/usun'} tabIndex={tabIndex}
+        {deletable && <Button size="small" color="error" component={Link} to={path + '/' + row.id + '/usun'} tabIndex={tabIndex}
           aria-label={(resource === 'faktury' ? 'Archiwizuj #' : 'Usuń #') + row.id}>
           {resource === 'faktury' ? 'Archiwizuj' : 'Usuń'}
         </Button>}
@@ -183,6 +189,7 @@ export function EditPage({ resource, creating = false }: { resource: Resource; c
   const info = resources[resource]
   const path = resourcePath(resource)
   const navigate = useNavigate()
+  const [search] = useSearchParams()
   const { request } = useSession()
   const load = useCallback(async (api: ApiRequest, signal: AbortSignal) => {
     const [record, lookups, stores, products, orders] = await Promise.all([
@@ -208,7 +215,8 @@ export function EditPage({ resource, creating = false }: { resource: Resource; c
     {result.state === 'ready' && <div className="l4-surface">
       {(() => {
         const { record, lookups, stores, products, orders } = result.data
-        if (record && (('isArchived' in record && record.isArchived) || ('invoiceId' in record && record.invoiceId !== null))) {
+        if (record && (('isArchived' in record && record.isArchived)
+          || ('invoiceId' in record && (record.invoiceId !== null || record.status === 'Shipped' || record.status === 'Cancelled')))) {
           return <><Alert severity="info">Ten rekord jest dostępny tylko do odczytu.</Alert>
             <Button component={Link} to={path + '/' + id}>Otwórz podgląd</Button></>
         }
@@ -217,11 +225,48 @@ export function EditPage({ resource, creating = false }: { resource: Resource; c
           case 'adresy': return <AddressForm {...props} record={record as Address | undefined} lookups={lookups} stores={stores} />
           case 'produkty': return <ProductForm {...props} record={record as Product | undefined} lookups={lookups} />
           case 'zamowienia': return <OrderForm {...props} record={record as Order | undefined} lookups={lookups} products={products} />
-          case 'faktury': return <InvoiceForm {...props} record={record as Invoice | undefined} lookups={lookups} orders={orders} />
+          case 'faktury': return <InvoiceForm {...props} record={record as Invoice | undefined} lookups={lookups} orders={orders}
+            preselected={Number(search.get('zamowienie'))} />
           case 'sklepy': return <StoreForm {...props} record={record as Store | undefined} />
         }
       })()}
     </div>}
+  </>
+}
+
+export function StockPage() {
+  const id = useRecordId()
+  const path = resourcePath('produkty')
+  const navigate = useNavigate()
+  const { request } = useSession()
+  const load = useCallback((api: ApiRequest, signal: AbortSignal) => api<Product>(productApi + '/' + id, { signal }), [id])
+  const { result, retry } = useLoad(load)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  if (id === null) return <InvalidRecord path={path} />
+  return <>
+    <div className="l4-title"><h1>Stan magazynowy</h1></div>
+    {result.state === 'loading' && <Progress />}
+    {result.state === 'error' && <Notice message={result.message} retry={retry} />}
+    {result.state === 'ready' && <form className="l4-surface shop-form" onSubmit={async event => {
+      event.preventDefault()
+      if (busy) return
+      const quantity = Number(new FormData(event.currentTarget).get('quantity'))
+      setBusy(true)
+      setError('')
+      try {
+        await request(productApi + '/' + id + '/stock', { method: 'PUT', data: { quantity } })
+        void navigate(path)
+      } catch (failure) { setError(errorText(failure)) }
+      finally { setBusy(false) }
+    }}>
+      <h2>{result.data.name}</h2>
+      <TextField label="Liczba dostępnych sztuk" type="number" name="quantity" required defaultValue={result.data.quantity}
+        slotProps={{ htmlInput: { min: 0, max: 2_147_483_647, step: 1 } }} />
+      {error && <Alert severity="error">{error}</Alert>}
+      <Button variant="contained" type="submit" disabled={busy}>Zapisz stan</Button>
+    </form>}
+    <Back path={path} />
   </>
 }
 
@@ -283,6 +328,38 @@ function Facts({ data }: { data: [string, ReactNode][] }) {
   return <dl className="l4-facts">{data.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
 }
 
+function OrderActions({ order, onChange }: { order: Order; onChange: () => void }) {
+  const { request } = useSession()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [confirm, setConfirm] = useState(false)
+  const canCancel = order.status === 'Placed' || order.status === 'Processing'
+  const canInvoice = order.invoiceId === null && (order.status === 'Shipped' || order.status === null)
+  async function update(status: OrderStatus) {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await request(orderApi + '/' + order.id + '/status', { method: 'PUT', data: { status } })
+      onChange()
+    } catch (failure) { setError(errorText(failure)) }
+    finally { setBusy(false); setConfirm(false) }
+  }
+  return <div className="l4-order-actions">
+    {canCancel && <Button component={Link} to={resourcePath('zamowienia') + '/' + order.id + '/edycja'}>Edytuj</Button>}
+    {order.status === 'Placed' && <Button variant="contained" disabled={busy} onClick={() => void update('Processing')}>Rozpocznij realizację</Button>}
+    {order.status === 'Processing' && <Button variant="contained" disabled={busy} onClick={() => void update('Shipped')}>Oznacz jako wysłane</Button>}
+    {canCancel && !confirm && <Button color="error" disabled={busy} onClick={() => setConfirm(true)}>Anuluj zamówienie</Button>}
+    {confirm && <Alert severity="warning" action={<Stack direction="row">
+      <Button color="error" disabled={busy} onClick={() => void update('Cancelled')}>Potwierdź anulowanie</Button>
+      <Button color="inherit" disabled={busy} onClick={() => setConfirm(false)}>Wróć</Button>
+    </Stack>}>Anulowanie przywróci sztuki do magazynu.</Alert>}
+    {canInvoice && <Button variant="outlined" component={Link}
+      to={resourcePath('faktury') + '/dodaj?zamowienie=' + order.id}>Wystaw fakturę</Button>}
+    {error && <Alert severity="error">{error}</Alert>}
+  </div>
+}
+
 export function DetailPage({ resource }: { resource: 'zamowienia' | 'faktury' | 'sklepy' }) {
   const id = useRecordId()
   const path = resourcePath(resource)
@@ -309,13 +386,18 @@ export function DetailPage({ resource }: { resource: 'zamowienia' | 'faktury' | 
           <Facts data={[
             ['Klient', labelOf(lookups.customers, record.customerId)], ['Data zamówienia', utcDisplay(record.orderDate)],
             ['Termin dostawy', utcDisplay(record.deliveryDate)], ['Numer śledzenia', record.trackingNumber],
-            ['Kwota', record.totalAmount],
+            ['Kwota', pln(record.totalAmount)], ['Status', record.status ? statusLabels[record.status] : 'Wcześniejsze zamówienie'],
+            ...(record.delivery ? [
+              ['Dostawa', addressLine(record.delivery) + ', ' + record.delivery.postalCode + ' ' + record.delivery.city + ' · Kurier'] as [string, ReactNode],
+              ['Płatność', 'Przy odbiorze'] as [string, ReactNode],
+            ] : []),
             ['Faktura', record.invoiceId ? <Link to={resourcePath('faktury') + '/' + record.invoiceId}>Faktura #{record.invoiceId}</Link> : 'Brak'],
           ]} />
           <h2>Pozycje</h2>
           <ul className="l4-detail-list">{record.items.map(item => <li key={item.productId}>
-            {products.find(product => product.id === item.productId)?.name ?? '#' + item.productId} · ilość {item.quantity} · cena jednostkowa {item.unitPrice}
+            {item.productName ?? products.find(product => product.id === item.productId)?.name ?? '#' + item.productId} · ilość {item.quantity} · cena jednostkowa {pln(item.unitPrice)}
           </li>)}</ul>
+          <OrderActions order={record} onChange={retry} />
         </>
         if ('isArchived' in record) return <>
           <Chip label={record.isArchived ? 'Zarchiwizowana' : 'Aktywna'} />

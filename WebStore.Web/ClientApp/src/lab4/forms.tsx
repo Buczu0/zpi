@@ -157,6 +157,7 @@ export function ProductForm({ record, save, back, lookups }: FormProps<Product> 
 type Line = { key: number; productId: string; quantity: string }
 
 export function OrderForm({ record, save, back, lookups, products }: FormProps<Order> & { lookups: Lookups; products: Product[] }) {
+  const checkedOut = !!record?.delivery
   const [customer, setCustomer] = useState(String(record?.customerId ?? ''))
   const [delivery, setDelivery] = useState(utcDraft(record?.deliveryDate))
   const [tracking, setTracking] = useState(record?.trackingNumber ?? '')
@@ -164,7 +165,7 @@ export function OrderForm({ record, save, back, lookups, products }: FormProps<O
     key, productId: String(item.productId), quantity: String(item.quantity),
   })) ?? [])
   const nextKey = useRef(lines.length)
-  const options = products.map(product => ({ id: product.id, label: product.name }))
+  const options = products.map(product => ({ id: product.id, label: product.name + ' · dostępne ' + product.quantity }))
 
   function changeLine(key: number, field: 'productId' | 'quantity', value: string) {
     setLines(current => current.map(line => line.key === key ? { ...line, [field]: value } : line))
@@ -181,31 +182,33 @@ export function OrderForm({ record, save, back, lookups, products }: FormProps<O
       throw new Error('Produkt może wystąpić w zamówieniu tylko raz.')
     return { customerId, deliveryDate: utcValue(delivery, record?.deliveryDate), trackingNumber: trackingNumber(tracking), items }
   }}>
-    <Choice label="Klient" value={customer} options={lookups.customers} setValue={setCustomer} />
+    <Choice label="Klient" value={customer} options={lookups.customers} setValue={setCustomer} disabled={checkedOut} />
     <UtcField label="Termin dostawy" value={delivery} setValue={setDelivery} />
     <TextField required label="Numer śledzenia" value={tracking} onChange={e => setTracking(e.target.value)}
       helperText="Wpisz 0, jeśli numer nie został nadany." slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
     <section className="l4-wide l4-lines" aria-label="Pozycje zamówienia">
       <Typography component="h2" variant="h6">Pozycje zamówienia</Typography>
       {lines.map((line, index) => <div key={line.key} className="l4-line">
-        <Choice label={'Produkt ' + (index + 1)} options={options} value={line.productId} setValue={value => changeLine(line.key, 'productId', value)} />
-        <TextField required type="number" label={'Ilość ' + (index + 1)} value={line.quantity}
+        <Choice label={'Produkt ' + (index + 1)} options={options} value={line.productId} disabled={checkedOut} setValue={value => changeLine(line.key, 'productId', value)} />
+        <TextField required type="number" label={'Ilość ' + (index + 1)} value={line.quantity} disabled={checkedOut}
           slotProps={{ htmlInput: { min: 1, step: 1 } }} onChange={e => changeLine(line.key, 'quantity', e.target.value)} />
-        <Button color="error" onClick={() => setLines(current => current.filter(x => x.key !== line.key))}>Usuń pozycję {index + 1}</Button>
+        {!checkedOut && <Button color="error" onClick={() => setLines(current => current.filter(x => x.key !== line.key))}>Usuń pozycję {index + 1}</Button>}
       </div>)}
-      <Button variant="outlined" onClick={() => {
+      {!checkedOut && <Button variant="outlined" onClick={() => {
         const line = { key: nextKey.current++, productId: '', quantity: '' }
         setLines(current => [...current, line])
-      }}>Dodaj pozycję</Button>
+      }}>Dodaj pozycję</Button>}
     </section>
   </EditorForm>
 }
 
-export function InvoiceForm({ record, save, back, orders, lookups }: FormProps<Invoice> & { orders: Order[]; lookups: Lookups }) {
+export function InvoiceForm({ record, save, back, orders, lookups, preselected }: FormProps<Invoice>
+  & { orders: Order[]; lookups: Lookups; preselected: number }) {
   const [number, setNumber] = useState(record?.number ?? '')
   const [date, setDate] = useState(utcDraft(record?.issueDate))
-  const [orderIds, setOrderIds] = useState(record?.orderIds ?? [])
-  const options = record ? orders.filter(order => orderIds.includes(order.id)) : orders.filter(order => !order.invoiceId)
+  const eligible = orders.filter(order => !order.invoiceId && (order.status === null || order.status === 'Shipped'))
+  const [orderIds, setOrderIds] = useState(record?.orderIds ?? eligible.filter(order => order.id === preselected).map(order => order.id))
+  const options = record ? orders.filter(order => orderIds.includes(order.id)) : eligible
   const first = options.find(option => orderIds.includes(option.id))
 
   return <EditorForm save={save} back={back} serialize={() => {

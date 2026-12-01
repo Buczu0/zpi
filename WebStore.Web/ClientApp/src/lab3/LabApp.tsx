@@ -29,10 +29,6 @@ export function LabApp() {
 
   return (
     <div className="lab-page">
-      <header className="lab-header">
-        <a className="lab-brand" href="/">WebStore<span>.</span></a>
-        <a className="lab-home" href="/">← Strona główna</a>
-      </header>
       <main className="lab-main">
         <div className="lab-hero">
           <div className="lab-hero-inner">

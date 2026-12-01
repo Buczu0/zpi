@@ -1,6 +1,8 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Logging.Abstractions;
 using WebStore.Model.DataModels;
 using WebStore.Services.ConcreteServices;
@@ -33,12 +35,34 @@ public sealed class SqlServerTests
     }
 
     [Fact]
+    public void Shop_migration_keeps_earlier_orders_invoices_and_stock()
+    {
+        using var env = new TestEnvironment(sqlServer: true);
+        var legacy = env.LegacyOrder();
+        var invoice = env.Invoices.AddOrUpdateInvoice(TestEnvironment.Invoice(legacy.Id));
+        var migrator = env.Db.GetService<IMigrator>();
+        migrator.Migrate(env.Db.Database.GetMigrations().Reverse().Skip(1).First());
+        migrator.Migrate();
+
+        var saved = env.Orders.GetOrder(order => order.Id == legacy.Id)!;
+        Assert.Null(saved.Status);
+        Assert.Null(saved.Delivery);
+        Assert.Equal(legacy.TotalAmount, saved.TotalAmount);
+        Assert.Equal(invoice.Id, saved.InvoiceId);
+        Assert.Equal(legacy.Items.Select(item => item.UnitPrice), saved.Items.Select(item => item.UnitPrice));
+        Assert.Equal(5, env.Products.GetProduct(product => product.Id == 1)!.Quantity);
+        Assert.Throws<InvalidOperationException>(() => env.Orders.ChangeStatus(legacy.Id, OrderStatus.Cancelled));
+        Assert.Equal(invoice.TotalAmount, env.Invoices.GetInvoice(entry => entry.Id == invoice.Id)!.TotalAmount);
+        Assert.Equal(5, env.Products.GetProduct(product => product.Id == 1)!.Quantity);
+    }
+
+    [Fact]
     public void Database_enforces_foreign_keys_checks_unique_keys_and_no_cascade()
     {
         using var env = new TestEnvironment(sqlServer: true);
         var input = TestEnvironment.Order();
         input.Items = [new() { ProductId = 1, Quantity = 1 }];
-        var order = env.Orders.AddOrUpdateOrder(input);
+        var order = env.LegacyOrder(input);
         env.Invoices.AddOrUpdateInvoice(TestEnvironment.Invoice(order.Id));
 
         void Reject(Action<WebStore.DAL.EF.ApplicationDbContext> change)
@@ -99,6 +123,7 @@ public sealed class SqlServerTests
         Assert.Single(env.Stores.GetStore(x => x.Id == store.Id)!.Addresses);
         Assert.Single(env.Addresses.GetAddresses(x => x.CustomerId == 1));
 
+        env.Products.SetStock(2, 10);
         var first = env.Orders.AddOrUpdateOrder(TestEnvironment.Order());
         var update = TestEnvironment.Order(first.Id);
         update.Items = [new() { ProductId = 1, Quantity = 3 }];
@@ -106,6 +131,8 @@ public sealed class SqlServerTests
         var secondInput = TestEnvironment.Order();
         secondInput.Items = [new() { ProductId = 2, Quantity = 3 }];
         var second = env.Orders.AddOrUpdateOrder(secondInput);
+        env.ShipOrder(first.Id);
+        env.ShipOrder(second.Id);
         var invoice = env.Invoices.AddOrUpdateInvoice(TestEnvironment.Invoice(first.Id, second.Id));
         Assert.Equal(45m, invoice.TotalAmount);
         Assert.Equal(2, env.Orders.GetOrders(x => x.InvoiceId == invoice.Id).Count);
@@ -119,7 +146,7 @@ public sealed class SqlServerTests
         Assert.Throws<InvalidOperationException>(() => env.Invoices.AddOrUpdateInvoice(invalid));
         Assert.Null(env.Orders.GetOrder(x => x.Id == third.Id)!.InvoiceId);
         Assert.Equal(1, env.InNewContext(db => db.Invoices.Count()));
-        Assert.Equal(5, env.InNewContext(db => db.ProductStocks.Sum(x => x.Quantity)));
+        Assert.Equal(6, env.InNewContext(db => db.ProductStocks.Sum(x => x.Quantity)));
     }
 
     [Fact]
@@ -127,11 +154,13 @@ public sealed class SqlServerTests
     {
         var failure = new FailOrderLineInsert();
         using var env = new TestEnvironment(sqlServer: true, interceptor: failure);
+        env.Products.SetStock(2, 10);
         var exception = Assert.ThrowsAny<Exception>(() => env.Orders.AddOrUpdateOrder(TestEnvironment.Order()));
         Assert.Contains("Kontrolowana awaria zapisu pozycji", exception.ToString());
         Assert.True(failure.Triggered);
         Assert.Equal(0, env.InNewContext(db => db.Orders.Count()));
         Assert.Equal(0, env.InNewContext(db => db.OrderProducts.Count()));
+        Assert.Equal(15, env.InNewContext(db => db.ProductStocks.Sum(x => x.Quantity)));
         failure.Enabled = false;
         var result = env.Orders.AddOrUpdateOrder(TestEnvironment.Order());
         Assert.Equal(25m, result.TotalAmount);
@@ -143,7 +172,7 @@ public sealed class SqlServerTests
     public void Reused_context_blocks_edit_after_another_context_invoices_order()
     {
         using var env = new TestEnvironment(sqlServer: true);
-        var order = env.Orders.AddOrUpdateOrder(TestEnvironment.Order());
+        var order = env.LegacyOrder();
         var invoice = env.InNewContext(db =>
             new InvoiceService(db, env.Mapper, NullLogger<InvoiceService>.Instance)
                 .AddOrUpdateInvoice(TestEnvironment.Invoice(order.Id)));
@@ -163,8 +192,8 @@ public sealed class SqlServerTests
     public void Reused_context_rejects_invoice_after_another_context_changes_customer()
     {
         using var env = new TestEnvironment(sqlServer: true);
-        var first = env.Orders.AddOrUpdateOrder(TestEnvironment.Order());
-        var second = env.Orders.AddOrUpdateOrder(TestEnvironment.Order());
+        var first = env.LegacyOrder();
+        var second = env.LegacyOrder();
         env.InNewContext(db =>
             new OrderService(db, env.Mapper, NullLogger<OrderService>.Instance, TimeProvider.System)
                 .AddOrUpdateOrder(TestEnvironment.Order(first.Id, customerId: 2)));

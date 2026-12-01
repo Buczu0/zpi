@@ -34,6 +34,19 @@ public class ProductService(ApplicationDbContext db, IMapper mapper, ILogger<Pro
 
     public ProductVm UpdateProductDetails(AddOrUpdateProductVm model) => SaveProduct(model, replaceImage: false);
 
+    public ProductVm SetStock(int id, int quantity)
+    {
+        if (id <= 0 || quantity < 0) throw new ArgumentException("Podaj produkt i nieujemny stan magazynowy.");
+        var product = Write(() =>
+        {
+            var saved = DbContext.Products.Include(entry => entry.Stocks).SingleOrDefault(entry => entry.Id == id)
+                ?? throw new KeyNotFoundException("Nie znaleziono produktu.");
+            StockLedger.Set(saved, quantity);
+            return saved;
+        });
+        return Mapper.Map<ProductVm>(product);
+    }
+
     private ProductVm SaveProduct(AddOrUpdateProductVm model, bool replaceImage)
     {
         ArgumentNullException.ThrowIfNull(model);

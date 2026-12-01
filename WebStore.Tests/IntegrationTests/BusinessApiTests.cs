@@ -22,11 +22,12 @@ public sealed class BusinessApiTests
     public async Task Each_resource_supports_read_create_update_and_http_validation(string resource)
     {
         await using var host = new ApiTestHost(); host.Start(); await host.SeedAccountsAsync(); await host.AuthorizeAsync();
+        if (resource == "Order") host.Data.Products.SetStock(2, 1);
         var input = resource switch
         {
             "Product" => Body(TestEnvironment.Product()),
             "Order" => Body(TestEnvironment.Order()),
-            "Invoice" => Body(TestEnvironment.Invoice(host.Data.Orders.AddOrUpdateOrder(TestEnvironment.Order()).Id)),
+            "Invoice" => Body(TestEnvironment.Invoice(host.Data.LegacyOrder().Id)),
             "Store" => Body(new AddOrUpdateStoreVm { Name = "Nowy sklep" }),
             _ => Body(TestEnvironment.Address())
         };
@@ -88,7 +89,8 @@ public sealed class BusinessApiTests
         var ids = list.Select(x => x!["id"]!.GetValue<int>()).ToArray();
         Assert.Equal(ids.OrderBy(x => x), ids);
         if (resource != "Product")
-            Assert.Equal(HttpStatusCode.NoContent, (await host.Client.DeleteAsync(url + "/" + id)).StatusCode);
+            Assert.Equal(resource == "Order" ? HttpStatusCode.Conflict : HttpStatusCode.NoContent,
+                (await host.Client.DeleteAsync(url + "/" + id)).StatusCode);
     }
 
     [Theory]
@@ -156,7 +158,7 @@ public sealed class BusinessApiTests
         const string url = "/api/ProductApi";
         const int id = 1;
         var original = (await host.Client.GetFromJsonAsync<ProductVm>($"{url}/{id}"))!;
-        var historical = host.Data.Orders.AddOrUpdateOrder(TestEnvironment.Order());
+        var historical = host.Data.LegacyOrder();
         var descriptionEdit = Body(TestEnvironment.Product(id)).AsObject();
         descriptionEdit["description"] = "Nowy opis ze starszego formularza";
         descriptionEdit.Remove("imageBytes");
@@ -226,7 +228,7 @@ public sealed class BusinessApiTests
         Assert.Equal(1, host.Data.InNewContext(db => db.Categories.Count()));
         var zeroStock = host.Data.Products.AddOrUpdateProduct(TestEnvironment.Product());
         host.Data.Db.ProductStocks.Add(new() { ProductId = zeroStock.Id, Quantity = 0 }); host.Data.Db.SaveChanges();
-        var order = host.Data.Orders.AddOrUpdateOrder(TestEnvironment.Order());
+        var order = host.Data.LegacyOrder();
         foreach (var id in new[] { 1, 2, zeroStock.Id })
         {
             await Problem(await host.Client.DeleteAsync("/api/ProductApi/" + id), 409);
@@ -247,6 +249,7 @@ public sealed class BusinessApiTests
     public async Task Order_and_invoice_http_flow_preserves_amounts_and_rejects_domain_conflicts()
     {
         await using var host = new ApiTestHost(); host.Start(); await host.SeedAccountsAsync(); await host.AuthorizeAsync();
+        host.Data.Products.SetStock(2, 10);
         var first = await Create<OrderVm>(host, "Order", TestEnvironment.Order());
         Assert.Equal(25m, first.TotalAmount);
         var update = TestEnvironment.Order(first.Id); update.Items = [new() { ProductId = 2, Quantity = 3 }];
@@ -255,6 +258,9 @@ public sealed class BusinessApiTests
         Assert.Equal(15m, updated.TotalAmount); Assert.Equal(first.OrderDate, updated.OrderDate);
         var second = await Create<OrderVm>(host, "Order", TestEnvironment.Order());
         var otherClient = await Create<OrderVm>(host, "Order", TestEnvironment.Order(customerId: 2));
+        host.Data.ShipOrder(first.Id);
+        host.Data.ShipOrder(second.Id);
+        host.Data.ShipOrder(otherClient.Id);
         await Problem(await host.Client.PostAsJsonAsync("/api/InvoiceApi", TestEnvironment.Invoice(first.Id, otherClient.Id)), 409);
         var invoice = await Create<InvoiceVm>(host, "Invoice", TestEnvironment.Invoice(first.Id, second.Id));
         Assert.Equal(40m, invoice.TotalAmount); Assert.Equal("FV/01", invoice.Number);
@@ -279,7 +285,7 @@ public sealed class BusinessApiTests
         var finalInvoice = await host.Client.GetFromJsonAsync<InvoiceVm>("/api/InvoiceApi/" + invoice.Id);
         Assert.Equal(40m, finalInvoice!.TotalAmount);
         Assert.Equal(5m, (await host.Client.GetFromJsonAsync<OrderVm>("/api/OrderApi/" + first.Id))!.Items.Single().UnitPrice);
-        Assert.Equal(5, host.Data.InNewContext(db => db.ProductStocks.Sum(x => x.Quantity)));
+        Assert.Equal(6, host.Data.InNewContext(db => db.ProductStocks.Sum(x => x.Quantity)));
         Assert.Null(host.Data.Orders.GetOrder(x => x.Id == otherClient.Id)!.InvoiceId);
     }
 

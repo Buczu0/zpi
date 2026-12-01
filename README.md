@@ -4,6 +4,39 @@ WebStore łączy ASP.NET Core, React i SQL Server. Lab1 dostarczył model danych
 
 Zakres, decyzje lidera i wyniki sprawdzeń są w raportach [sprintu-01](sprinty/sprint-01/sprint.md), [sprintu-02](sprinty/sprint-02/sprint.md) i [sprintu-03](sprinty/sprint-03/sprint.md). Zasady pracy ról opisuje [chatgpt.md](chatgpt.md).
 
+## Sklep, panel i czat
+
+WebStore udostępnia publiczny katalog pod `/katalog`, koszyk pod `/koszyk` oraz rejestrację konta klienta pod `/rejestracja`. Po zalogowaniu klient może zamówić kuriera w Polsce z bezpłatną dostawą i płatnością przy odbiorze. W sekcji **Moje zamówienia** znajdzie status, szczegóły dostawy i wystawioną fakturę.
+
+Jedna sesja w pamięci karty obejmuje sklep, czat `/chat` i panel `/lab4`. Odświeżenie strony wymaga ponownego logowania. Koszyk zachowuje identyfikatory i ilości w tej karcie do wylogowania lub udanego zakupu. Po zerwaniu połączenia podczas zatwierdzania wróć do kasy w tej samej karcie i zaloguj się na to samo konto. Sklep sprawdzi, czy zakup został już zapisany, i otworzy jego potwierdzenie. Z koszyka możesz też wybrać **Sprawdź poprzednie zamówienie**, gdy wyczerpał się zapas. **Pracownia** `/lab3` jest dostępna ze stopki.
+
+### Wspólna demonstracja
+
+Po zbudowaniu aplikacji i przygotowaniu certyfikatu HTTPS wykonaj w PowerShell 7 z katalogu repozytorium. Użyj czterech różnych adresów testowych i zapamiętaj wpisane hasła na czas demonstracji.
+
+```powershell
+$env:ConnectionStrings__WebStore = 'Server=(localdb)\MSSQLLocalDB;Database=WebStoreDemo;Integrated Security=true;TrustServerCertificate=true'
+$env:JwtOptions__SecretKey = [Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+$env:Bootstrap__Enabled = 'false'
+$env:DemoData__Enabled = 'false'
+$env:Lab5Demo__Enabled = 'false'
+$env:ShopDemo__Enabled = 'true'
+foreach ($account in 'Admin','A','B','C') {
+    Set-Item "Env:ShopDemo__${account}__Email" (Read-Host "E-mail konta $account")
+    Set-Item "Env:ShopDemo__${account}__Password" (Read-Host "Hasło konta $account" -MaskInput)
+}
+dotnet run --project WebStore.Web --no-build --no-restore
+```
+
+Inicjalizacja w profilu Development migruje wydzieloną bazę `WebStoreDemo`. Dopuszcza też nazwy `WebStoreDemo_` z sufiksem z liter ASCII i cyfr. Tworzy administratora, klientów A–C, dwie grupy czatu, produkty ze zdjęciami i zróżnicowanym stanem, sklep, adresy oraz wysłane zamówienie z fakturą. Kolejny start z tą samą konfiguracją zachowuje dane. Przy ponownym użyciu bazy zaloguj się hasłami ustawionymi podczas pierwszego uruchomienia.
+
+1. Otwórz `https://localhost:7080`. Zaloguj się jako administrator i w **Panel → Produkty** zapisz produkt z dostawcą, kategorią i zdjęciem. W akcji **Stan** ustaw liczbę dostępnych sztuk.
+2. W oddzielnym profilu przeglądarki wybierz produkt z katalogu, dodaj go do koszyka i przejdź do zamówienia. Zaloguj się jako klient A lub załóż konto. Podaj polski adres i potwierdź zakup.
+3. W panelu otwórz to samo zamówienie. Ustaw kolejno **W realizacji** i **Wysłane**, a następnie użyj **Wystaw fakturę**. Po odświeżeniu danych szczegóły zamówienia po stronie klienta pokazują fakturę.
+4. W obu sesjach otwórz **Czat** z nagłówka. Do próby grupowej użyj klientów A, B i C w oddzielnych sesjach. Grupy łączą odpowiednio A z B oraz B z C. Opcjonalne `Chat__LongPollingOnly=true` przed startem wymusza Long Polling w Development.
+
+Przy powrocie do zwykłej bazy wyłącz `ShopDemo__Enabled` i ustaw jej ciąg połączenia. W osobnym oknie PowerShell ustaw potrzebne dane lokalne ponownie.
+
 ## Wymagane środowisko
 
 | Narzędzie | Wersja użyta do sprawdzeń |
@@ -14,7 +47,7 @@ Zakres, decyzje lidera i wyniki sprawdzeń są w raportach [sprintu-01](sprinty/
 | Node.js / npm | 22.21.0 / 10.9.4; klient wymaga Node `^20.19.0` lub `>=22.12.0` |
 | SQL Server Express LocalDB | 2022, silnik 16.0.1000.6, instancja `MSSQLLocalDB` |
 | React / Vite | 19.3.1 / 8.3.5 |
-| TypeScript (Lab3 i Lab4) | 6.0.3 |
+| TypeScript | 6.0.3 |
 | AutoMapper | 16.3.0 |
 | JWT / Swagger | System.IdentityModel.Tokens.Jwt 8.23.0 / Swashbuckle 10.3.1 |
 
@@ -35,7 +68,7 @@ dotnet dev-certs https --trust
 
 Kompilacja solucji buduje również React do `WebStore.Web/wwwroot`; przy braku `node_modules` odtwarza pakiety przez `npm ci`. Po zmianie zależności klienta uruchom ponownie `npm ci`. Pliki `packages.lock.json` i `package-lock.json` utrwalają wersje zależności. Polecenie certyfikatu może wymagać potwierdzenia systemowego.
 
-Migracja `20261024131757_InitialCreate` jest już w repozytorium. `database update` tworzy bazę i schemat, a kolejne wywołanie zachowuje istniejące dane. Sprint-02 nie zmienia schematu. Aplikacja nie migruje bazy automatycznie podczas startu i domyślnie nie dodaje kont ani danych biznesowych. Opcjonalne przygotowanie konta opisano poniżej; dane domenowe do testów pozostają odizolowane.
+Polecenie `database update` tworzy bazę i stosuje migracje, w tym `20261129160045_IntegrateShop`. Migracja rozszerza schemat zamówień o status, dane dostawy i zapis nazwy produktu. Wcześniejsze zamówienia zachowują kwoty i powiązania, a stan magazynowy nie zmienia się wstecz. W zwykłym profilu wykonaj migrację przed startem. Wspólna demonstracja przygotowuje swoją bazę przy uruchomieniu.
 
 Przed startem ustaw klucz podpisu JWT w tym samym oknie PowerShell. Poniższe polecenie tworzy losowy klucz lokalnej sesji i nie wypisuje jego wartości:
 
@@ -99,7 +132,7 @@ Remove-Item Env:Bootstrap__Password
 dotnet run --project WebStore.Web --no-build --no-restore
 ```
 
-Typy Customer, Supplier i StationaryStoreEmployee nie nadają roli Admin. Zarządzanie tymi kontami, kategoriami, stanami magazynowymi i publiczna rejestracja są poza zakresem sprintu-02. Nowa baza nie zawiera przykładowych produktów; scenariusze testowe tworzą własne powiązane dane.
+Publiczna rejestracja nadaje typ `Customer`. Rolę Admin otrzymuje konto przygotowane według powyższej instrukcji albo administrator bazy demonstracyjnej. Duplikaty adresów e-mail są odrzucane.
 
 ## Wywołania API i Swagger
 
@@ -110,16 +143,22 @@ Login przyjmuje formularz `multipart/form-data`. E-mail jest wyszukiwany bez roz
 | Trasa | Metody i wynik |
 | --- | --- |
 | `/api/AccountApi/Login` | POST formularza → 200 z tokenem; dostęp bez uwierzytelnienia. |
+| `/api/AccountApi/Register` | Publiczny POST tworzy klienta; zduplikowany e-mail daje 409. |
+| `/api/session` | GET zwraca profil zalogowanego konta oraz oznaczenie klienta i administratora. |
+| `/api/catalog`, `/api/catalog/{id}`, `/api/catalog/{id}/image` | Publiczny GET listy z filtrami, szczegółów i obrazu produktu. |
+| `/api/shop/orders`, `/api/shop/orders/{id}`, `/api/shop/orders/invoices/{id}` | Klient składa zamówienie przez POST i odczytuje własne dane przez GET. |
+| `/api/shop/orders/checkout/{key}` | GET sprawdza własne zamówienie zapisane dla identyfikatora zatwierdzenia. |
 | `/api/ProductApi`, `/api/OrderApi`, `/api/InvoiceApi`, `/api/StoreApi`, `/api/AddressApi` | GET lista; POST tworzy; PUT aktualizuje. |
 | Powyższe trasy z `/{id}` | GET pojedynczego rekordu. |
 | `/api/ProductApi/{id}` | DELETE → 204 tylko bez ProductStock i OrderProduct; powiązania, również zerowy stan, dają 409. |
-| `/api/AddressApi/{id}`, `/api/StoreApi/{id}`, `/api/OrderApi/{id}` | DELETE → 204 przy braku blokujących powiązań. Adres domyślny, przypisanie adresu lub pracownika do sklepu i faktura zamówienia dają 409. |
+| `/api/AddressApi/{id}`, `/api/StoreApi/{id}`, `/api/OrderApi/{id}` | DELETE → 204 dla adresu lub sklepu bez blokujących powiązań i dla wcześniejszego zamówienia bez faktury. Nowe zamówienia anuluj przez zmianę statusu. |
+| `/api/ProductApi/{id}/stock`, `/api/OrderApi/{id}/status` | PUT koryguje zapas lub zmienia status zgodnie z dozwolonym przejściem. |
 | `/api/InvoiceApi/{id}` | DELETE → 204 archiwizuje fakturę. Lista zwraca aktywne faktury. GET po ID zwraca też zarchiwizowaną fakturę z polem `isArchived`. |
 | `/api/LookupsApi` | GET zwraca etykiety i identyfikatory kategorii, dostawców i klientów. |
 | `/api/StoreApi/{storeId}/employees/{employeeId}` | PUT przypisuje/przenosi pracownika → 204. |
 | `/api/AddressApi/customer/{customerId}/defaults` | PUT z `billingAddressId` i `shippingAddressId` → 200; null czyści wskazanie. |
 
-Wszystkie operacje biznesowe wymagają roli **Admin**. Przy POST pole `id` można pominąć albo przesłać wartość null lub 0. Utworzenie zwraca 201, VM i Location. Aktualizacja PUT wymaga dodatniego `id` w treści żądania i zwraca 200 z aktualnym VM. Swagger pokazuje osobne reguły dla obu metod. Odczyt daje 200, nieistniejący rekord lub referencja 404, błędne dane 400, a konflikt reguły domenowej 409. Brak lub zły token daje 401, brak roli 403. Nieoczekiwana awaria daje ogólny komunikat 500. Błędy z treścią mają format ProblemDetails / ValidationProblemDetails po polsku. Puste odpowiedzi 401/403 nie wymagają JSON. Dokument OpenAPI jest dostępny pod `/swagger/v1/swagger.json`.
+Operacje panelu wymagają roli **Admin**. Przy tworzeniu rekordu z panelu pole `id` można pominąć albo przesłać wartość null lub 0. Utworzenie zwraca 201, dane rekordu i Location. Aktualizacja rekordu wymaga dodatniego `id` w treści żądania i zwraca 200 z aktualnymi danymi. Odczyt daje 200, nieistniejący rekord lub referencja 404, błędne dane 400, a konflikt reguły domenowej 409. Brak lub zły token daje 401, brak uprawnień 403. Nieoczekiwana awaria daje ogólny komunikat 500. Błędy z treścią mają format ProblemDetails / ValidationProblemDetails po polsku. Dokument OpenAPI jest dostępny pod `/swagger/v1/swagger.json`.
 
 POST i PUT produktu wymagają podania m.in. `price`, `weight`, `categoryId` i `supplierId`. Brak pola daje 400 bez zapisania zmian. Cena i waga mogą mieć wartość 0, jeśli podano ją jawnie. W POST pole `imageBytes` jest wymagane. PUT z pominiętym `imageBytes` zachowuje aktualny obraz produktu, a przesłanie niepustych bajtów go zastępuje. W obu metodach `null` i pusta zawartość obrazu zwracają 400.
 
@@ -148,7 +187,7 @@ npm --prefix WebStore.Web/ClientApp run typecheck
 npm --prefix WebStore.Web/ClientApp run dev
 ```
 
-Dopisz `/lab3` do adresu wypisanego przez Vite, domyślnie `http://localhost:5173/lab3`. W aplikacji serwowanej przez ASP.NET Core użyj `https://localhost:7080/lab3`. Na stronie głównej prowadzi tam odnośnik „Ćwiczenia Lab3”. Nawigacja Lab3 podaje numery zadań z instrukcji. W liście produktów i wyborze linków oba warianty są dostępne za pomocą przełączników na danym ekranie.
+Dopisz `/lab3` do adresu wypisanego przez Vite, domyślnie `http://localhost:5173/lab3`. W aplikacji serwowanej przez ASP.NET Core wybierz **Pracownia** w stopce lub użyj `https://localhost:7080/lab3`. Nawigacja Lab3 podaje numery zadań z instrukcji. W liście produktów i wyborze linków oba warianty są dostępne za pomocą przełączników na danym ekranie.
 
 Ćwiczenia korzystają z lokalnych danych i stanu komponentów. Odświeżenie strony przywraca stan początkowy wybranego ćwiczenia. `npm --prefix WebStore.Web/ClientApp run build` sprawdza typy i generuje klienta w katalogu `WebStore.Web/wwwroot`. Kompilacja solucji uruchamia ten sam krok.
 
@@ -175,7 +214,7 @@ Otwórz adres wypisany przez Vite, a Swagger pod tym adresem z `/swagger/index.h
 
 ## Panel administratora Lab4
 
-Otwórz „Panel Lab4” ze strony startowej lub wejdź na `https://localhost:7080/lab4`. Użyj konta z rolą `Admin` przygotowanego w sekcji [JWT i opcjonalne konto lokalne](#jwt-i-opcjonalne-konto-lokalne). Odświeżenie strony, wylogowanie lub wygaśnięcie tokenu wymaga ponownego logowania. Daty i godziny zamówień i faktur są oznaczone jako UTC.
+Wejdź na `https://localhost:7080/lab4` lub po zalogowaniu wybierz **Panel** z nagłówka. Użyj konta z rolą `Admin` przygotowanego w sekcji [JWT i opcjonalne konto lokalne](#jwt-i-opcjonalne-konto-lokalne) lub w trybie wspólnej demonstracji. Odświeżenie strony, wylogowanie lub wygaśnięcie tokenu wymaga ponownego logowania. Daty i godziny w panelu są oznaczone jako UTC.
 
 Po kompilacji rozwiązania przygotuj odrębną bazę demonstracyjną i uruchom tryb Development. Ustawienia JWT i konta Bootstrap wczytaj ze środowiska zgodnie z wcześniejszym opisem.
 
@@ -188,9 +227,9 @@ dotnet run --project WebStore.Web --launch-profile WebStore -- --DemoData:Enable
 Jawna opcja `DemoData:Enabled=true` przygotowuje kategorię „Lab4 · Wyposażenie demonstracyjne”, klienta Annę Demo, dostawcę Jana Demo, sześć sklepów i dwa adresy. Kolejny start z tą samą bazą korzysta z tych samych danych. Do pracy w Vite użyj [konfiguracji proxy z zaufanym certyfikatem](#połączenie-vite-z-serwerem-api) i otwórz ścieżkę `/lab4` pod adresem Vite. Polecenie `npm --prefix WebStore.Web/ClientApp run typecheck` obejmuje oba laboratoria.
 
 1. W **Adresach** dodaj adres klienta z numerem budynku `12A` i pustym numerem lokalu. Zmień miasto, anuluj usunięcie, następnie je potwierdź. Adres domyślny Anny Demo pozwala sprawdzić konflikt usuwania.
-2. W **Produktach** dodaj pozycję z plikiem obrazu, kategorią, dostawcą, ceną `12,50` i wagą `0`. Edytuj opis z zachowaniem obrazu. Utwórz także produkt, który usuniesz przed dodaniem do zamówienia.
-3. W **Zamówieniach** dodaj i edytuj zamówienie Anny Demo z produktem, dodatnią ilością, przyszłym terminem dostawy UTC i numerem śledzenia `0`. Sprawdź kwotę i pozycje w podglądzie. Drugie niezafakturowane zamówienie pozwala sprawdzić usunięcie wraz z pozycjami.
-4. W **Fakturach** podaj numer i datę UTC po dacie złożenia zamówienia oraz zaznacz zamówienie. Zmień numer i zarchiwizuj fakturę. Wróć do zamówienia i otwórz z niego fakturę, aby zobaczyć jej status, kwotę i powiązania.
+2. W **Produktach** dodaj pozycję z plikiem obrazu, kategorią, dostawcą, ceną `12,50` i wagą `0`. Edytuj opis z zachowaniem obrazu i ustaw stan. Utwórz też produkt bez stanu i powiązań, aby sprawdzić usunięcie.
+3. W **Zamówieniach** dodaj i edytuj zamówienie Anny Demo z produktem dostępnym w magazynie, dodatnią ilością, przyszłym terminem dostawy UTC i numerem śledzenia `0`. Sprawdź kwotę i pozycje w podglądzie. Drugie zamówienie możesz anulować przed wysyłką i sprawdzić zwrot sztuk do magazynu.
+4. Oznacz pierwsze zamówienie jako wysłane. W **Fakturach** podaj numer i datę UTC po dacie złożenia zamówienia oraz zaznacz zamówienie. Zmień numer i zarchiwizuj fakturę. Otwórz ją z zamówienia, aby zobaczyć jej status, kwotę i powiązania.
 5. W **Sklepach** sprawdź drugą stronę tabeli. Dodaj, zmień nazwę i usuń sklep bez powiązań. `Sklep demo 1` ma adres i jego usunięcie kończy się konfliktem.
 
 W Swaggerze w Development zaloguj się i użyj **Authorize**. Wykonaj POST, GET po nadanym ID, PUT i DELETE dla `/api/AddressApi`. ID klienta uzyskasz z `GET /api/LookupsApi`. Przekaż pola `street`, `buildingNumber`, `apartmentNumber`, `postalCode`, `city`, `country`, `customerId` oraz `stationaryStoreId`, a przy edycji dodaj dodatnie `id` do JSON. Utworzenie zwraca 201, odczyt i edycja 200, a usunięcie wolnego adresu 204. GET po usunięciu daje 404. Usunięcie adresu domyślnego zwraca 409.
@@ -226,7 +265,7 @@ Opcja `Lab5Demo:Enabled` stosuje migracje w Development w wydzielonej bazie `Web
 
 ## Testy
 
-Pełny pakiet obejmuje **136 testów**, w tym scenariusze SignalR, uwierzytelnianie czatu i migrację grup. Test zakazujący sekretów w publicznych VM dopuszcza wejściowe hasło logowania oraz wewnętrzne ustawienie klucza JWT. Oddzielne sprawdzenie Swaggera wyklucza ten model konfiguracji ze schematów API. Po kompilacji uruchom testy:
+Pełny pakiet obejmuje **141 testów**. Sprawdza m.in. uwierzytelnianie i SignalR, własność zamówień i faktur, ochronę przed powtórnym zapisem zakupu oraz wspólny stan magazynowy przy równoczesnych zamówieniach. Po kompilacji uruchom testy:
 
 ```powershell
 dotnet test WebStore.sln --no-build --no-restore

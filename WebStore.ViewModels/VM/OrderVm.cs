@@ -9,5 +9,7 @@ public class OrderVm
     public long TrackingNumber { get; set; }
     public decimal TotalAmount { get; set; }
     public int? InvoiceId { get; set; }
+    public string? Status { get; set; }
+    public OrderDeliveryVm? Delivery { get; set; }
     public List<OrderProductVm> Items { get; set; } = [];
 }

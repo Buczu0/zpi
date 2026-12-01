@@ -9,10 +9,10 @@ public sealed class InvoiceServiceTests : IDisposable
 
     private (int First, int Second) CreateOrders()
     {
-        var first = env.Orders.AddOrUpdateOrder(TestEnvironment.Order()).Id;
+        var first = env.LegacyOrder().Id;
         var input = TestEnvironment.Order();
         input.Items = [new() { ProductId = 2, Quantity = 3 }];
-        return (first, env.Orders.AddOrUpdateOrder(input).Id);
+        return (first, env.LegacyOrder(input).Id);
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed class InvoiceServiceTests : IDisposable
     [InlineData("negative-id")]
     public void Invalid_values_leave_orders_unassigned(string field)
     {
-        var order = env.Orders.AddOrUpdateOrder(TestEnvironment.Order());
+        var order = env.LegacyOrder();
         var input = TestEnvironment.Invoice(order.Id);
         switch (field)
         {
@@ -77,8 +77,8 @@ public sealed class InvoiceServiceTests : IDisposable
     [Fact]
     public void Different_customers_are_rejected_atomically()
     {
-        var first = env.Orders.AddOrUpdateOrder(TestEnvironment.Order());
-        var other = env.Orders.AddOrUpdateOrder(TestEnvironment.Order(customerId: 2));
+        var first = env.LegacyOrder();
+        var other = env.LegacyOrder(TestEnvironment.Order(customerId: 2));
         Assert.Throws<InvalidOperationException>(() => env.Invoices.AddOrUpdateInvoice(TestEnvironment.Invoice(first.Id, other.Id)));
         Assert.Empty(env.Invoices.GetInvoices());
         Assert.All(env.Orders.GetOrders(), x => Assert.Null(x.InvoiceId));

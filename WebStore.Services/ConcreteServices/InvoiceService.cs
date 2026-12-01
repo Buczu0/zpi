@@ -46,6 +46,8 @@ public class InvoiceService(ApplicationDbContext db, IMapper mapper, ILogger<Inv
 
             if (model.Id.GetValueOrDefault() == 0)
             {
+                if (orders.Any(x => x.Status.HasValue && x.Status != OrderStatus.Shipped))
+                    throw new InvalidOperationException("Nowe zamówienie można zafakturować po wysyłce.");
                 if (orders.Any(x => x.InvoiceId.HasValue))
                     throw new InvalidOperationException("Jedno z zamówień jest już zafakturowane.");
             }

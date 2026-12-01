@@ -2,6 +2,7 @@ using System.Data;
 using System.Data.Common;
 using System.Linq.Expressions;
 using AutoMapper;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
@@ -37,8 +38,15 @@ public abstract class BaseService(ApplicationDbContext dbContext, IMapper mapper
         }
         catch (Exception ex)
         {
-            transaction?.Rollback();
+            try { transaction?.Rollback(); }
+            catch (InvalidOperationException) when (IsDeadlock(ex)) { }
+            catch (SqlException rollbackError) when (IsDeadlock(ex))
+            {
+                Logger.LogDebug(rollbackError, "SQL Server zakończył transakcję przed wycofaniem.");
+            }
             DbContext.ChangeTracker.Clear();
+            if (IsDeadlock(ex))
+                throw new InvalidOperationException("Dane zostały równocześnie zmienione. Ponów operację po ich odczycie.", ex);
             if (ex is DbUpdateException or DbException)
                 Logger.LogError(ex, "Nie udało się zapisać danych usługi.");
             if (ex is DbUpdateConcurrencyException)
@@ -47,6 +55,9 @@ public abstract class BaseService(ApplicationDbContext dbContext, IMapper mapper
         }
         finally { transaction?.Dispose(); }
     }
+
+    private static bool IsDeadlock(Exception exception) =>
+        (exception as SqlException ?? exception.InnerException as SqlException)?.Number == 1205;
 
     protected TVm? ReadOne<TEntity, TVm>(IQueryable<TEntity> query, Expression<Func<TEntity, bool>> filter)
         where TEntity : class where TVm : class
